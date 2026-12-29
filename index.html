@@ -1,0 +1,1989 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>1 Blade or 2 Blades or 3 Blades or 4 Blades or 5 Blades</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Barlow:wght@400;600&display=swap">
+<style>
+/* Layout: one column — title + live gauges, the yard in a fence frame, then the lap-bar pad and controls legend. Single committed look: dusk-green shed paint with mower-red decals. */
+:root{
+  --ground:#1c251f; --panel:#26322b; --line:#3c4c41; --ink:#eef1e4; --muted:#a8b4a4;
+  --accent:#d8432c; --accent-ink:#fff6ef; --gold:#f2c14e; --fence:#8a6a45; --fence-dark:#5e472d;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{background:var(--ground);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 28px}
+.wrap{max-width:972px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 28px}
+h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clamp(24px,3.6vw,38px);line-height:1;max-width:22ch;margin:0;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+.hud{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-end}
+.stat{display:flex;flex-direction:column;gap:3px;min-width:58px}
+.stat b{font-family:var(--f-display);font-weight:700;font-size:27px;line-height:1;font-variant-numeric:tabular-nums}
+.stat small{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font-family:var(--f-display);font-weight:700;font-size:18px;line-height:1;width:30px;height:30px;padding:0;border:0;border-left:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.seg-text button{width:auto;padding:0 9px;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.boost{color:var(--gold);letter-spacing:0;font-weight:600}
+.blades small span{letter-spacing:0;text-transform:none}
+.progress{display:flex;flex-direction:column;gap:6px}
+.track{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#6fae4a,#9ccf5f);border-radius:4px}
+.goal{position:absolute;top:-2px;bottom:-2px;left:95%;width:2px;background:var(--gold)}
+.progress-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage{position:relative;border:7px solid var(--fence);outline:2px solid var(--fence-dark);border-radius:3px;background:#3d5a2e;line-height:0}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;max-width:100%;touch-action:none}
+.msg{position:absolute;left:10px;top:10px;line-height:1.2;font-family:var(--f-display);font-weight:700;font-size:18px;letter-spacing:.03em;color:var(--accent-ink);background:rgba(20,26,22,.78);padding:5px 10px;border-radius:4px;opacity:0;transition:opacity .25s;pointer-events:none;text-transform:uppercase}
+.msg.show{opacity:1}
+.fs-btn{position:absolute;right:10px;top:10px;z-index:3;line-height:1;font-family:var(--f-display);font-weight:700;font-size:14px;letter-spacing:.05em;text-transform:uppercase;padding:7px 11px;border-radius:4px;border:1px solid rgba(255,255,255,.25);background:rgba(20,26,22,.72);color:var(--accent-ink);cursor:pointer}
+.stage:fullscreen,.stage.full{display:flex;align-items:center;justify-content:center;background:#141a16;border:0;outline:0;border-radius:0;width:100%;height:100%}
+.stage.full{position:fixed;inset:0;z-index:100}
+body:has(.stage.full){overflow:hidden}
+.stage:fullscreen canvas,.stage.full canvas{width:min(100vw,150vh);max-height:100vh}
+.stage:fullscreen .fs-btn,.stage.full .fs-btn{top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(16,22,18,.7);padding:14px;overflow-y:auto;line-height:1.45}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.card h2{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:30px;line-height:1;margin:0;text-transform:uppercase;text-wrap:balance}
+.card p{margin:0;color:var(--muted)}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.yards{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.yard-btn{display:flex;flex-direction:column;align-items:center;gap:0;font:inherit;color:var(--ink);background:var(--ground);border:1px solid var(--line);border-radius:5px;padding:4px 0 3px;cursor:pointer;min-width:0}
+.yard-btn b{font-family:var(--f-display);font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}
+.yard-btn small{font-size:9px;line-height:1.2;color:var(--muted);letter-spacing:-.5px}
+.yard-btn small.won{color:var(--gold)}
+.yard-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-family:var(--f-display);font-weight:700;font-size:19px;letter-spacing:.04em;text-transform:uppercase;padding:9px 18px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.stars{font-size:30px;letter-spacing:4px;color:var(--line);line-height:1}
+.stars .on{color:var(--gold)}
+.results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.controls{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:6px;user-select:none;-webkit-user-select:none}
+.pad button{font-size:26px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-bottom-width:4px;border-radius:10px;cursor:pointer;touch-action:none;display:grid;place-items:center;padding:0}
+.pad button.on{background:var(--accent);border-color:#9c2d1c;color:var(--accent-ink);transform:translateY(2px);border-bottom-width:2px}
+.pad .up{grid-column:2;grid-row:1}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.legend{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:14px;max-width:62ch}
+.legend p{margin:0}
+.legend kbd{font-family:var(--f-body);font-weight:600;font-size:12px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px}
+.legend strong{color:var(--ink);font-weight:600}
+.legend .btns{margin-top:4px}
+.legend .btn{font-size:15px;padding:6px 12px}
+.model-name{color:var(--ink);font-weight:600}
+.garage{display:flex;flex-direction:column;gap:12px;padding-top:8px;border-top:1px solid var(--line)}
+.garage-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.garage-head h2{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:28px;text-transform:uppercase;margin:0;line-height:1}
+.garage-head p{margin:0;color:var(--muted);font-size:14px}
+.seeds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:560px){.seed{font-size:11px;padding:5px 3px 6px}.seed canvas{width:40px;height:40px}}
+.seed{display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 6px 8px;cursor:pointer;min-width:0}
+.seed canvas{width:48px;height:48px;border-radius:6px}
+.seed[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.model{display:flex;flex-direction:column;gap:5px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;cursor:pointer;min-width:0}
+.model[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.model canvas{width:100%;height:auto;aspect-ratio:12/7;max-width:100%;background:#3d5a2e;border-radius:5px}
+.model b{font-family:var(--f-display);font-weight:700;font-size:18px;line-height:1.1}
+.model small{color:var(--muted);font-size:12px;line-height:1.3;min-height:2.6em}
+.bars{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 8px;font-size:11px;color:var(--muted)}
+.bars i{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--v),var(--line) var(--v))}
+.bars em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink)}
+@media (max-width:560px){
+  .card{padding:14px 16px;gap:9px}.card h2{font-size:24px}.card p{font-size:13px}
+  .yards{grid-template-columns:repeat(5,1fr)}.yard-btn b{font-size:15px}.btn{font-size:16px;padding:7px 14px}
+  .stat b{font-size:22px}.pad{grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,72px)}
+  .controls{justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.msg{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span>1</span> Blade or <span>2</span> Blades or <span>3</span> Blades or <span>4</span> Blades or <span>5</span> Blades</h1>
+      <p class="sub"><span id="yardName"></span> · <span class="model-name" id="modelName"></span></p>
+    </div>
+    <div class="hud">
+      <div class="stat progress" style="min-width:170px">
+        <small>Mowed</small>
+        <div class="track"><div class="fill" id="barFill"></div><div class="goal" title="Goal: 95%"></div></div>
+        <div class="progress-row"><span id="pct">0%</span><span>goal 95%</span></div>
+      </div>
+      <div class="stat"><small>Time</small><b id="time">0:00</b></div>
+      <div class="stat"><small>Speed <span class="boost" id="boost"></span></small><b id="mph">0.0</b></div>
+      <div class="stat"><small>Flowers lost</small><b id="flowers">0</b></div>
+      <div class="stat"><small>Police</small><b id="cops">0</b></div>
+      <div class="stat"><small>Hopper</small><b id="hopper">0/60</b></div>
+      <div class="stat"><small>Composted <span class="boost" id="mix"></span></small><b id="composted">0</b></div>
+      <div class="stat"><small>Compost</small><b id="compostState">Empty</b></div>
+      <div class="stat"><small>Wheelbarrow <span class="boost" id="planted"></span></small><b id="barrow">0/10</b></div>
+      <div class="stat"><small>Attachment</small><div class="seg seg-text" role="group" aria-label="Mower attachment"><button data-attach="side" aria-pressed="true">Discharge</button><button data-attach="bag" aria-pressed="false">Bagger</button><button data-attach="mulch" aria-pressed="false">Mulcher</button></div></div>
+      <div class="stat" id="bagStat" hidden><small>Bag</small><b id="bag">0%</b></div>
+      <div class="stat blades"><small>Blades <span id="deckIn">· 60 in</span></small><div class="seg" role="group" aria-label="Number of blades"><button data-blades="1" aria-pressed="false" aria-label="1 blade">1</button><button data-blades="2" aria-pressed="false" aria-label="2 blades">2</button><button data-blades="3" aria-pressed="true" aria-label="3 blades">3</button><button data-blades="4" aria-pressed="false" aria-label="4 blades">4</button><button data-blades="5" aria-pressed="false" aria-label="5 blades">5</button><button data-blades="6" aria-pressed="false" aria-label="6 blades">6</button><button data-blades="7" aria-pressed="false" aria-label="7 blades">7</button><button data-blades="8" aria-pressed="false" aria-label="8 blades">8</button><button data-blades="9" aria-pressed="false" aria-label="9 blades">9</button><button data-blades="10" aria-pressed="false" aria-label="10 blades">10</button></div></div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <canvas id="yard" width="960" height="640" aria-label="Top-down view of the yard and mower"></canvas>
+    <div class="msg" id="msg"></div>
+    <button class="fs-btn" id="fsBtn" aria-label="Show only the lawn, full screen">Fullscreen</button>
+    <div class="overlay" id="overlay">
+      <div class="card" id="card"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="pad" aria-label="Lap bar controls">
+      <button class="up" data-dir="up" aria-label="Forward">▲</button>
+      <button class="left" data-dir="left" aria-label="Spin left">◀</button>
+      <button class="down" data-dir="down" aria-label="Reverse">▼</button>
+      <button class="right" data-dir="right" aria-label="Spin right">▶</button>
+    </div>
+    <div class="legend">
+      <p><strong>Xbox controller:</strong> left stick or D-pad drives, <kbd>RT</kbd> gas, <kbd>LT</kbd> reverse. <kbd>A</kbd> start, confirm or flip compost · <kbd>B</kbd> attachment · <kbd>X</kbd> next mower · <kbd>Y</kbd> fullscreen · <kbd>LB</kbd> <kbd>RB</kbd> fewer or more blades · <kbd>Menu</kbd> pause · <kbd>View</kbd> sound. On the yard picker, D-pad left and right changes the yard.</p>
+      <p><kbd>↑</kbd> drive forward &nbsp; <kbd>↓</kbd> back up &nbsp; <kbd>←</kbd> <kbd>→</kbd> spin in place. <kbd>W A S D</kbd> work too. Press <kbd>1</kbd>–<kbd>9</kbd> (<kbd>0</kbd> for 10) or use the Blades buttons to change blades at any time. Press <kbd>F</kbd> or the Fullscreen button on the lawn to show just the yard.</p>
+      <p><strong>More blades means a bigger mower</strong> with a wider deck that cuts more grass in one pass, from a 36-inch deck with 1 blade up to a giant 144-inch deck with 10. A big mower won't fit through tight gaps, so switch down to trim around obstacles.</p>
+      <p><strong>Pick a mower in the garage below</strong> or press <kbd>M</kbd> to switch to the next one. Each model has its own top speed, turning and pickup. Both tractors steer like a car: hold <kbd>↑</kbd> and press <kbd>←</kbd> or <kbd>→</kbd> to turn.</p>
+      <p>Each arrow works one of the two lap bars, the way a real zero-turn steers. Hold <kbd>↑</kbd> with <kbd>←</kbd> or <kbd>→</kbd> to pivot around one wheel for a tight turnaround at the end of a row.</p>
+      <p><strong>Every yard hides a speed boost under the tall grass.</strong> Mow over its spot to uncover the lightning bolt, then drive over it to go twice as fast for 20 seconds.</p>
+      <p><strong>Pick an attachment</strong> at the top or press <kbd>B</kbd>. <strong>Discharge</strong> throws clippings onto the lawn. The <strong>Bagger</strong> catches them, but when the bag is full the deck clogs and stops cutting, so drive to the compost bin to empty it. The <strong>Mulcher</strong> chops clippings so fine nothing is thrown or collected.</p>
+      <p><strong>Watch for piles of horse poop.</strong> If the blades hit one it explodes and splatters across the lawn, and the mess stays there. To clean up, switch to the <strong>Tidy-Up Sweeper</strong> in the garage, sweep the mess into its hopper (it holds 60 scoops), and drive to the <strong>compost bin</strong> to dump it. The sweeper picks up whole piles too, without exploding them.</p>
+      <p><strong>Garden:</strong> when the compost is finished, pick the <strong>Wheelbarrow</strong>, press <kbd>Space</kbd> (or <strong>Use tool</strong>) at the bin to load it, then wheel it anywhere on the lawn and press <kbd>Space</kbd> to spread compost and plant whatever is picked on the seed shelf. Each plant takes 2 scoops and grows over 20 seconds. Keep the blades away from your garden.</p>
+      <p><strong>Hot compost:</strong> once the bin has both <strong>greens</strong> (grass clippings from the bagger) and <strong>browns</strong> (horse poop from the sweeper) it starts to steam. Pick the <strong>Pitchfork</strong> in the garage, walk to the bin and press <kbd>Space</kbd> or <strong>Use tool</strong>. Three flips while it's steaming makes finished compost.</p>
+      <p><strong>Mow 95% of the tall grass.</strong> Keep the deck out of the flower beds. Mowing back and forth leaves light and dark stripes.</p>
+      <p><strong>Every 20% of a yard's flowers you cut sends another police car after you.</strong> If one catches you, the yard starts over. Police are off until you turn them on with the <strong>Police</strong> button.</p>
+      <div class="btns">
+        <button class="btn ghost" id="soundBtn" aria-pressed="false">Sound: off</button>
+        <button class="btn ghost" id="pauseBtn">Pause</button>
+        <button class="btn ghost" id="flipBtn">Use tool</button>
+        <button class="btn ghost" id="policeBtn" aria-pressed="false">Police: off</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="garage" aria-labelledby="shelfTitle">
+    <div class="garage-head"><h2 id="shelfTitle">Seed shelf</h2><p>Pick what to plant, or press <kbd>N</kbd>. Plant it with the wheelbarrow.</p></div>
+    <div class="seeds" id="shelf"></div>
+  </section>
+
+  <section class="garage" aria-labelledby="garageTitle">
+    <div class="garage-head"><h2 id="garageTitle">Garage</h2><p>Ten mowers, a sweeper, a pitchfork and a wheelbarrow. Switch any time, even mid-yard. Blade count sets the deck size on every model.</p></div>
+    <div class="models" id="models"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+const W = 960, H = 640, CELL = 8, GW = W / CELL, GH = H / CELL, N = GW * GH;
+const GOAL = 0.95, RS = 2;              // RS: grass layer resolution scale
+const TRACK = 46; // wheel track width; speed and steering come from the mower model
+// Mower size follows the blade count: deck half-width 12 + 6 per blade (1 blade = 36-inch deck, 3 = 60-inch, 5 = 84-inch).
+let blades = 3, mscale = 1;
+let COL_R = 27, COL_OFF = [-9, 9];       // two collision circles along the mower (scaled)
+const DECK = { x0: -8, x1: 22, y: 30 };  // mid-mount deck in local coords (scaled)
+function setBlades(n, announce) {
+  blades = n; const half = 12 + 6 * n; mscale = half / 30;
+  COL_R = 27 * mscale; COL_OFF = [-9 * mscale, 9 * mscale];
+  DECK.x0 = -8 * mscale; DECK.x1 = 22 * mscale; DECK.y = half;
+  document.querySelectorAll('[data-blades]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.blades === n)));
+  document.getElementById('deckIn').textContent = '· ' + half * 2 + ' in';
+  try { localStorage.setItem('zt-blades', String(n)); } catch (e) {}
+  if (typeof mower !== 'undefined' && mower) { collide(mower); resetTrailer(mower); }
+  if (announce) flash(n + (n > 1 ? ' blades · ' : ' blade · ') + half * 2 + '-inch deck');
+}
+const IN_PER_S_TO_MPH = 1 / 17.6;
+
+const P = Math.PI;
+const YARDS = [
+  { name: 'Maple Street front lawn', par: 120, start: { x: 450, y: 560, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 340, h: 170 },
+      { t: 'bed', x: 0, y: 170, w: 340, h: 28 },
+      { t: 'pave', x: 400, y: 0, w: 100, h: 604 },
+      { t: 'pave', x: 0, y: 604, w: 960, h: 36 },
+      { t: 'tree', x: 700, y: 190, r: 78, tr: 14 },
+      { t: 'tree', x: 190, y: 420, r: 64, tr: 12 },
+      { t: 'bedc', x: 640, y: 450, r: 34 },
+      { t: 'rock', x: 840, y: 520, r: 15 },
+    ] },
+  { name: 'Backyard with garden', par: 135, start: { x: 480, y: 168, a: P / 2 },
+    obs: [
+      { t: 'house', x: 300, y: 0, w: 360, h: 110 },
+      { t: 'pave', x: 360, y: 110, w: 240, h: 110 },
+      { t: 'bed', x: 60, y: 0, w: 200, h: 40 },
+      { t: 'bed', x: 780, y: 500, w: 180, h: 140 },
+      { t: 'shed', x: 0, y: 530, w: 120, h: 110 },
+      { t: 'tree', x: 170, y: 250, r: 70, tr: 14 },
+      { t: 'tree', x: 800, y: 240, r: 82, tr: 16 },
+      { t: 'tree', x: 480, y: 450, r: 60, tr: 12 },
+      { t: 'rock', x: 640, y: 340, r: 14 },
+      { t: 'rock', x: 300, y: 550, r: 12 },
+    ] },
+  { name: 'Lakeside lot', par: 150, start: { x: 145, y: 250, a: P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 280, h: 150 },
+      { t: 'pave', x: 110, y: 150, w: 70, h: 490 },
+      { t: 'bed', x: 340, y: 0, w: 240, h: 40 },
+      { t: 'pond', x: 700, y: 400, r: 110 },
+      { t: 'tree', x: 440, y: 180, r: 70, tr: 14 },
+      { t: 'tree', x: 650, y: 120, r: 58, tr: 12 },
+      { t: 'tree', x: 880, y: 120, r: 70, tr: 14 },
+      { t: 'tree', x: 310, y: 470, r: 80, tr: 16 },
+      { t: 'tree', x: 520, y: 560, r: 50, tr: 10 },
+      { t: 'rock', x: 820, y: 540, r: 16 },
+      { t: 'rock', x: 540, y: 270, r: 14 },
+      { t: 'bedc', x: 880, y: 290, r: 38 },
+    ] },
+  { name: 'Corner lot', par: 115, start: { x: 345, y: 540, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 300, h: 180 },
+      { t: 'bed', x: 0, y: 180, w: 300, h: 30 },
+      { t: 'pave', x: 300, y: 60, w: 90, h: 540 },
+      { t: 'pave', x: 0, y: 600, w: 960, h: 40 },
+      { t: 'pave', x: 920, y: 0, w: 40, h: 600 },
+      { t: 'tree', x: 620, y: 200, r: 74, tr: 14 },
+      { t: 'tree', x: 760, y: 460, r: 60, tr: 12 },
+      { t: 'rock', x: 150, y: 450, r: 14 },
+    ] },
+  { name: 'Apple orchard', par: 170, start: { x: 60, y: 580, a: 0 },
+    obs: [
+      { t: 'shed', x: 840, y: 0, w: 120, h: 90 },
+      ...[200, 400, 600, 800].flatMap(x => [160, 330, 500].map(y => ({ t: 'tree', x, y: y + (x === 800 && y === 160 ? 20 : 0), r: 58, tr: 12 }))),
+    ] },
+  { name: 'Pool house', par: 115, start: { x: 270, y: 300, a: P / 2 },
+    obs: [
+      { t: 'house', x: 280, y: 0, w: 400, h: 120 },
+      { t: 'pave', x: 220, y: 120, w: 520, h: 240 },
+      { t: 'pool', x: 330, y: 165, w: 300, h: 150 },
+      { t: 'bed', x: 0, y: 0, w: 160, h: 40 },
+      { t: 'tree', x: 120, y: 470, r: 70, tr: 14 },
+      { t: 'tree', x: 840, y: 470, r: 70, tr: 14 },
+      { t: 'rock', x: 480, y: 530, r: 14 },
+    ] },
+  { name: 'Cul-de-sac', par: 115, start: { x: 765, y: 520, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 320, y: 0, w: 320, h: 130 },
+      { t: 'bed', x: 0, y: 0, w: 200, h: 40 },
+      { t: 'pave', x: 0, y: 580, w: 960, h: 60 },
+      { t: 'pave', x: 720, y: 60, w: 90, h: 520 },
+      { t: 'bedc', x: 330, y: 350, r: 60 },
+      { t: 'tree', x: 130, y: 260, r: 64, tr: 12 },
+      { t: 'tree', x: 560, y: 460, r: 50, tr: 10 },
+      { t: 'tree', x: 890, y: 300, r: 56, tr: 12 },
+    ] },
+  { name: 'Rock garden', par: 155, start: { x: 140, y: 560, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 260, h: 140 },
+      { t: 'bedc', x: 120, y: 300, r: 40 },
+      ...[[420, 120, 18], [620, 90, 14], [820, 170, 20], [340, 320, 16], [560, 300, 22], [760, 360, 14],
+          [230, 480, 18], [460, 500, 14], [680, 540, 20], [870, 500, 16]].map(([x, y, r]) => ({ t: 'rock', x, y, r })),
+    ] },
+  { name: 'Chapel grounds', par: 130, start: { x: 480, y: 600, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 360, y: 170, w: 240, h: 290 },
+      { t: 'pave', x: 0, y: 295, w: 360, h: 50 },
+      { t: 'pave', x: 600, y: 295, w: 360, h: 50 },
+      { t: 'pave', x: 450, y: 460, w: 60, h: 180 },
+      { t: 'bedc', x: 360, y: 560, r: 32 },
+      { t: 'bedc', x: 600, y: 560, r: 32 },
+      { t: 'tree', x: 150, y: 140, r: 70, tr: 14 },
+      { t: 'tree', x: 810, y: 140, r: 70, tr: 14 },
+      { t: 'tree', x: 150, y: 500, r: 64, tr: 12 },
+      { t: 'tree', x: 810, y: 500, r: 64, tr: 12 },
+    ] },
+  { name: 'Town park', par: 125, start: { x: 480, y: 320, a: 0 },
+    obs: [
+      { t: 'pave', x: 0, y: 290, w: 960, h: 60 },
+      { t: 'pave', x: 450, y: 0, w: 60, h: 640 },
+      { t: 'pond', x: 220, y: 150, r: 80 },
+      { t: 'tree', x: 730, y: 140, r: 70, tr: 14 },
+      { t: 'tree', x: 230, y: 490, r: 70, tr: 14 },
+      { t: 'tree', x: 840, y: 520, r: 60, tr: 12 },
+      { t: 'bedc', x: 650, y: 480, r: 36 },
+      { t: 'rock', x: 360, y: 210, r: 14 },
+    ] },
+  { name: 'Farmhouse', par: 120, start: { x: 330, y: 600, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 260, h: 160 },
+      { t: 'shed', x: 640, y: 0, w: 320, h: 190 },
+      { t: 'pave', x: 290, y: 0, w: 80, h: 640 },
+      { t: 'bed', x: 60, y: 300, w: 190, h: 34 },
+      { t: 'bed', x: 60, y: 410, w: 190, h: 34 },
+      { t: 'bed', x: 60, y: 520, w: 190, h: 34 },
+      { t: 'tree', x: 520, y: 400, r: 70, tr: 14 },
+      { t: 'tree', x: 830, y: 450, r: 60, tr: 12 },
+      { t: 'rock', x: 470, y: 120, r: 15 },
+    ] },
+  { name: 'Ball field', par: 135, start: { x: 60, y: 30, a: 0 },
+    obs: [
+      { t: 'pave', x: 0, y: 0, w: 960, h: 40 },
+      { t: 'shed', x: 420, y: 40, w: 120, h: 60 },
+      { t: 'tree', x: 80, y: 570, r: 60, tr: 12 },
+      { t: 'tree', x: 880, y: 570, r: 60, tr: 12 },
+      { t: 'rock', x: 480, y: 600, r: 12 },
+    ] },
+  { name: 'Twin ponds', par: 130, start: { x: 480, y: 140, a: P / 2 },
+    obs: [
+      { t: 'house', x: 380, y: 0, w: 200, h: 90 },
+      { t: 'pond', x: 250, y: 330, r: 120 },
+      { t: 'pond', x: 710, y: 330, r: 120 },
+      { t: 'tree', x: 480, y: 520, r: 60, tr: 12 },
+      ...[[90, 80], [870, 80], [90, 570], [870, 570]].map(([x, y]) => ({ t: 'rock', x, y, r: 14 })),
+    ] },
+  { name: 'Vegetable rows', par: 125, start: { x: 60, y: 580, a: -P / 2 },
+    obs: [
+      ...[95, 225, 355, 485].map(y => ({ t: 'bed', x: 130, y, w: 700, h: 32 })),
+      { t: 'shed', x: 880, y: 0, w: 80, h: 70 },
+    ] },
+  { name: 'Duplex', par: 95, start: { x: 340, y: 560, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 300, h: 160 },
+      { t: 'house', x: 660, y: 0, w: 300, h: 160 },
+      { t: 'bed', x: 0, y: 160, w: 300, h: 26 },
+      { t: 'bed', x: 660, y: 160, w: 300, h: 26 },
+      { t: 'pave', x: 300, y: 0, w: 80, h: 600 },
+      { t: 'pave', x: 580, y: 0, w: 80, h: 600 },
+      { t: 'pave', x: 0, y: 600, w: 960, h: 40 },
+      { t: 'tree', x: 480, y: 270, r: 60, tr: 12 },
+      { t: 'tree', x: 150, y: 430, r: 66, tr: 12 },
+      { t: 'tree', x: 810, y: 430, r: 66, tr: 12 },
+    ] },
+  { name: 'Garden party', par: 145, start: { x: 60, y: 330, a: 0 },
+    obs: [
+      { t: 'shed', x: 880, y: 0, w: 80, h: 80 },
+      ...[[200, 160, 40], [480, 140, 46], [740, 190, 40], [320, 360, 44], [640, 380, 44], [180, 540, 36], [480, 550, 38], [800, 540, 36]]
+        .map(([x, y, r]) => ({ t: 'bedc', x, y, r })),
+    ] },
+  { name: 'Lake cabin', par: 115, start: { x: 130, y: 300, a: P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 240, h: 140 },
+      { t: 'pave', x: 100, y: 140, w: 60, h: 500 },
+      { t: 'pond', x: 610, y: 370, r: 170 },
+      { t: 'tree', x: 350, y: 140, r: 64, tr: 12 },
+      { t: 'tree', x: 870, y: 110, r: 60, tr: 12 },
+      { t: 'tree', x: 300, y: 520, r: 60, tr: 12 },
+      { t: 'rock', x: 880, y: 560, r: 14 },
+    ] },
+  { name: 'Fountain court', par: 135, start: { x: 480, y: 598, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 330, y: 0, w: 300, h: 70 },
+      { t: 'bed', x: 0, y: 0, w: 140, h: 40 },
+      { t: 'bed', x: 820, y: 0, w: 140, h: 40 },
+      { t: 'pave', x: 0, y: 575, w: 960, h: 65 },
+      { t: 'pond', x: 480, y: 310, r: 60 },
+      { t: 'bedc', x: 480, y: 460, r: 30 },
+      { t: 'bedc', x: 310, y: 310, r: 30 },
+      { t: 'bedc', x: 650, y: 310, r: 30 },
+      { t: 'tree', x: 130, y: 250, r: 70, tr: 14 },
+      { t: 'tree', x: 830, y: 250, r: 70, tr: 14 },
+      { t: 'tree', x: 130, y: 470, r: 50, tr: 10 },
+      { t: 'tree', x: 830, y: 470, r: 50, tr: 10 },
+    ] },
+  { name: 'Old oak hollow', par: 145, start: { x: 60, y: 330, a: 0 },
+    obs: [
+      { t: 'shed', x: 860, y: 0, w: 100, h: 100 },
+      { t: 'tree', x: 210, y: 170, r: 110, tr: 26 },
+      { t: 'tree', x: 560, y: 150, r: 100, tr: 24 },
+      { t: 'tree', x: 820, y: 340, r: 110, tr: 26 },
+      { t: 'tree', x: 340, y: 450, r: 100, tr: 24 },
+      { t: 'tree', x: 650, y: 540, r: 80, tr: 18 },
+      { t: 'rock', x: 480, y: 320, r: 16 },
+      { t: 'rock', x: 100, y: 560, r: 14 },
+    ] },
+  { name: 'Grand estate', par: 120, start: { x: 480, y: 600, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 300, y: 0, w: 360, h: 140 },
+      { t: 'bed', x: 300, y: 140, w: 140, h: 28 },
+      { t: 'bed', x: 520, y: 140, w: 140, h: 28 },
+      { t: 'pave', x: 440, y: 140, w: 80, h: 500 },
+      { t: 'pave', x: 680, y: 190, w: 240, h: 180 },
+      { t: 'pool', x: 715, y: 220, w: 170, h: 120 },
+      { t: 'pond', x: 190, y: 420, r: 90 },
+      { t: 'shed', x: 0, y: 560, w: 100, h: 80 },
+      { t: 'tree', x: 120, y: 140, r: 70, tr: 14 },
+      { t: 'tree', x: 320, y: 300, r: 56, tr: 12 },
+      { t: 'tree', x: 810, y: 510, r: 70, tr: 14 },
+      { t: 'tree', x: 620, y: 470, r: 50, tr: 10 },
+      { t: 'rock', x: 340, y: 560, r: 14 },
+      { t: 'bedc', x: 880, y: 70, r: 34 },
+    ] },
+];
+
+// ---------- mower models ----------
+// v: top speed in px/s (1px = 1 inch), turn: how hard the lap bars split for spins, acc: how fast the wheels respond.
+const MODELS = [
+  { name: 'Bluebird Glide', tag: 'Smooth and easy to steer.', v: 145, turn: .62, acc: 6,
+    look: { body: '#2f6fd0', frame: '#183c75', hood: '#2558a8', seat: '#20242b', deck: '#e9ecef', deckIn: '#cfd5db', tire: '#16181c', accent: '#ffffff' },
+    stripes: true, snd: { type: 'sawtooth', base: 44, span: 30, vol: .9 } },
+  { name: 'Sprig Stand-On', tag: 'You ride standing up. Spins on a dime.', v: 135, turn: .78, acc: 7.5,
+    look: { body: '#7bbf3a', frame: '#3d6420', hood: '#5d9a2a', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3a3d3b', tire: '#151515', accent: '#e9f5d8' },
+    stand: true, snd: { type: 'sawtooth', base: 46, span: 36, vol: .9 } },
+  { name: 'Bulldog HD', tag: 'Heavy duty, big tires, slow to get going.', v: 140, turn: .45, acc: 4,
+    look: { body: '#5f6770', frame: '#30353b', hood: '#474d54', seat: '#1a1a1a', deck: '#25282b', deckIn: '#33373b', tire: '#0f0f0f', accent: '#f08a24' },
+    bigTires: true, stripes: true, snd: { type: 'sawtooth', base: 32, span: 26, vol: 1.2 } },
+  { name: 'Midnight Mamba', tag: 'The fastest mower. Hard to keep straight.', v: 205, turn: .5, acc: 4.5,
+    look: { body: '#1c1b22', frame: '#0b0a0e', hood: '#2a2733', seat: '#111', deck: '#141318', deckIn: '#201f26', tire: '#08080a', accent: '#9b5cf0' },
+    stripes: true, lights: true, snd: { type: 'sawtooth', base: 52, span: 50, vol: 1.2 } },
+  { name: 'Mint Volt', tag: 'Electric. Instant pickup and a quiet hum.', v: 155, turn: .6, acc: 9,
+    look: { body: '#9fe0c6', frame: '#3f8a70', hood: '#f3f7f5', seat: '#2a3431', deck: '#e8efec', deckIn: '#cdd9d4', tire: '#1a1f1d', accent: '#1f7a5c' },
+    bolt: true, lights: true, snd: { type: 'sine', base: 170, span: 150, vol: .55 } },
+  { name: 'Ranch Baron', tag: 'Big tires, work lights and plenty of speed.', v: 170, turn: .55, acc: 5,
+    look: { body: '#2f5a32', frame: '#16301a', hood: '#244a28', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3c3f3d', tire: '#121212', accent: '#e2b23a' },
+    bigTires: true, lights: true, stripes: true, snd: { type: 'sawtooth', base: 38, span: 38, vol: 1.1 } },
+  { name: 'Trusty Push Mower', kind: 'push', tag: 'Walk behind it. Very slow, but turns anywhere.', v: 62, turn: .9, acc: 8,
+    look: { body: '#c8372d', frame: '#7a1f18', hood: '#2a2a2a', seat: '#1d1d1d', deck: '#c8372d', deckIn: '#a52c23', tire: '#151515', accent: '#e8e8e2' },
+    snd: { type: 'sawtooth', base: 70, span: 20, vol: .8 } },
+  { name: 'Homestead Tractor', kind: 'tractor', tag: 'Steers like a car. No spinning in place.', v: 160, turn: .62, acc: 3.5,
+    look: { body: '#2f8a3a', frame: '#1a5222', hood: '#2f8a3a', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3c3f3d', tire: '#151515', accent: '#f2c230' },
+    snd: { type: 'sawtooth', base: 34, span: 30, vol: 1.1 } },
+  { name: 'Prairie Tow-Behind', kind: 'tow', tag: 'A tractor pulling a wide deck. Watch it swing wide on turns.', v: 145, turn: .6, acc: 3.2,
+    look: { body: '#c9a227', frame: '#5c4a12', hood: '#c9a227', seat: '#1d1d1d', deck: '#2f3336', deckIn: '#454a4e', tire: '#151515', accent: '#1d1d1d' },
+    snd: { type: 'sawtooth', base: 33, span: 30, vol: 1.15 } },
+  { name: 'Tidy-Up Sweeper', kind: 'sweep', tag: 'Pulls a lawn sweeper that picks up horse poop. Does not cut grass.', v: 140, turn: .6, acc: 3.5,
+    look: { body: '#2c6fb7', frame: '#163a63', hood: '#2c6fb7', seat: '#1d1d1d', deck: '#2f3336', deckIn: '#454a4e', tire: '#151515', accent: '#f1efe6' },
+    snd: { type: 'sawtooth', base: 35, span: 28, vol: 1.1 } },
+  { name: 'Pitchfork', kind: 'fork', tag: 'Go on foot and flip the compost. Press Space or Flip compost at the bin.', v: 75, turn: .9, acc: 9,
+    look: { body: '#3a6fb0', frame: '#24456e', hood: '#3a6fb0', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3c3f3d', tire: '#151515', accent: '#d9b45a' },
+    snd: { type: 'sine', base: 0, span: 0, vol: 0 } },
+  { name: 'Fieldline Z54', tag: 'Classic green and yellow residential zero-turn: yellow rims, fenders and a high-back seat.', v: 125, turn: .58, acc: 5.5,
+    look: { body: '#3a7d2c', frame: '#22501a', hood: '#2f6a24', seat: '#151515', deck: '#2f6a24', deckIn: '#3a7d2c', tire: '#141414', accent: '#f4cf1c' },
+    rims: '#f4cf1c', fenders: true, highSeat: true, trim: true, snd: { type: 'sawtooth', base: 41, span: 32, vol: 1 } },
+  { name: 'Wheelbarrow', kind: 'barrow', tag: 'Load finished compost at the bin, then plant from the seed shelf. Press Space or Use tool.', v: 70, turn: .85, acc: 8,
+    look: { body: '#b5482f', frame: '#6e2a1b', hood: '#b5482f', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3c3f3d', tire: '#151515', accent: '#e7d7a8' },
+    snd: { type: 'sine', base: 0, span: 0, vol: 0 } },
+];
+let M = MODELS[0], modelIdx = 0;
+function setModel(i, announce) {
+  modelIdx = (i + MODELS.length) % MODELS.length; M = MODELS[modelIdx];
+  document.querySelectorAll('[data-model]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.model === modelIdx)));
+  document.getElementById('modelName').textContent = M.name;
+  try { localStorage.setItem('zt-model-name', M.name); } catch (e) {}
+  if (typeof engOsc !== 'undefined' && engOsc) engOsc.type = M.snd.type;
+  if (typeof mower !== 'undefined' && mower) resetTrailer(mower);
+  if (announce) flash(M.name);
+}
+const MPH = v => (v / 17.6).toFixed(1);
+function buildGarage() {
+  const lo = { v: 55, turn: .42, acc: 3.5 }, hi = { v: 210, turn: .9, acc: 9.5 };
+  const pct = (k, val) => Math.round(12 + 88 * (val - lo[k]) / (hi[k] - lo[k])) + '%';
+  const wrap = document.getElementById('models');
+  wrap.innerHTML = MODELS.map((md, i) => `
+    <button class="model" data-model="${i}" aria-pressed="false">
+      <canvas width="240" height="140" aria-hidden="true"></canvas>
+      <b>${md.name}</b>
+      <small>${md.tag}</small>
+      <span class="bars">
+        <span>Speed</span><i style="--v:${pct('v', md.v)}"></i><em>${MPH(md.v)} mph</em>
+        <span>Turning</span><i style="--v:${pct('turn', md.turn)}"></i><em></em>
+        <span>Pickup</span><i style="--v:${pct('acc', md.acc)}"></i><em></em>
+      </span>
+    </button>`).join('');
+  wrap.querySelectorAll('.model').forEach(b => {
+    const md = MODELS[+b.dataset.model], c = b.querySelector('canvas').getContext('2d');
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    const tow = pulls(md);
+    if (md.kind === 'fork' || md.kind === 'barrow') { drawMower(c, { x: md.kind === 'barrow' ? 46 : 54, y: 36, a: -.35, wl: 0, wr: 0, dl: 0, dr: 0, preview: true }, md, 1.4); b.addEventListener('click', () => setModel(+b.dataset.model, true)); return; }
+    drawMower(c, { x: tow ? 82 : 66, y: tow ? 30 : 36, a: tow ? -.3 : -.35, wl: 0, wr: 0, dl: 0, dr: 0, preview: true }, md, tow ? .5 : .82);
+    b.addEventListener('click', () => setModel(+b.dataset.model, true));
+  });
+}
+
+// ---------- helpers ----------
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function mulberry32(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+const $ = id => document.getElementById(id);
+
+// ---------- canvases ----------
+const cv = $('yard'), ctx = cv.getContext('2d');
+let dpr = 1;
+function sizeCanvas() { dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; }
+sizeCanvas(); window.addEventListener('resize', sizeCanvas);
+const grass = document.createElement('canvas'); grass.width = W * RS; grass.height = H * RS;
+const g = grass.getContext('2d'); g.scale(RS, RS);
+
+// ---------- level state ----------
+let Y, rng, cells = new Uint8Array(N), stripe = new Float32Array(N), jit = new Float32Array(N);
+let flowers = [], trees = [], totalGrass = 0, cutCount = 0;
+let police = [];
+let mower, parts = [], time = 0, flowersLost = 0, bumpCd = 0, shake = 0;
+let state = 'title', levelIdx = 0, freeMow = false, pulse = 0;
+
+function inRect(o, x, y) { return x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h; }
+function noGrass(x, y) {
+  for (const o of Y.obs) {
+    if (o.t === 'house' || o.t === 'shed' || o.t === 'pave' || o.t === 'bed' || o.t === 'pool') { if (inRect(o, x, y)) return true; }
+    else if (o.t === 'tree') { if (Math.hypot(x - o.x, y - o.y) < o.tr + 3) return true; }
+    else if (Math.hypot(x - o.x, y - o.y) < o.r) return true;
+  }
+  return false;
+}
+
+function loadYard(i) {
+  G = grassFor(i);
+  levelIdx = i; Y = YARDS[i]; rng = mulberry32(i * 977 + 13);
+  totalGrass = 0; cutCount = 0; flowersLost = 0; time = 0; parts = []; freeMow = false; police = []; boostT = 0;
+  for (let k = 0; k < N; k++) {
+    const cx = (k % GW + .5) * CELL, cy = ((k / GW | 0) + .5) * CELL;
+    cells[k] = noGrass(cx, cy) ? 0 : 1; jit[k] = rng() * 2 - 1; stripe[k] = 9;
+    if (cells[k]) totalGrass++;
+  }
+  seedWeeds(i);
+  placeCompost(i); placePower(i); placePoop(i); hopper = 0; composted = 0; hopperWarned = false; bag = 0; bagWarned = false; greens = 0; browns = 0; flips = 0; heat = 0; flipBoost = 0; compostDone = false; steam = []; plants = []; barrow = 0; compostStock = 0;
+  flowers = [];
+  for (const o of Y.obs) if (o.t === 'bed' || o.t === 'bedc') flowers.push(...plantBed(o));
+  trees = Y.obs.filter(o => o.t === 'tree').map(o => ({ o, blobs: Array.from({ length: 9 }, (_, b) => {
+    const a = rng() * Math.PI * 2, d = b === 0 ? 0 : o.r * (.3 + rng() * .32);
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: o.r * (b === 0 ? .7 : .42 + rng() * .2), h: 112 + rng() * 26, l: 19 + rng() * 10 };
+  }) }));
+  const s = Y.start; mower = { x: s.x, y: s.y, a: s.a, wl: 0, wr: 0, dl: 0, dr: 0, v: 0, w: 0, steer: 0 }; resetTrailer(mower);
+  paintStatic();
+  $('yardName').textContent = `Yard ${i + 1} · ${Y.name} · ${G.name}`;
+  updateHud();
+}
+// ---------- flowers ----------
+// Each species has a size (radius in inches, 1px = 1in), how common it is, its colors and a top-down drawing.
+// Drawings get their own seeded random so a flower looks the same every time it is redrawn.
+const leaf = (c, x, y, len, w, a, col = '#2f6b2a') => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, len, w, a, 0, 7); c.fill(); };
+const petalRing = (c, n, dist, len, wid, col, off = 0) => {
+  c.fillStyle = col;
+  for (let i = 0; i < n; i++) { const a = off + i / n * Math.PI * 2; c.beginPath(); c.ellipse(Math.cos(a) * dist, Math.sin(a) * dist, len, wid, a, 0, 7); c.fill(); }
+};
+const SPECIES = [
+  { name: 'forget-me-not', r: [3.5, 4.5], weight: 12, colors: ['#6fa8ff', '#8ab8ff', '#a4c6ff'],
+    draw(c, s, col, R) { leaf(c, 1, 2, s * .7, s * .3, .5);
+      for (let i = 0; i < 5; i++) { const x = (R() - .5) * s * 1.3, y = (R() - .5) * s * 1.3; c.save(); c.translate(x, y);
+        petalRing(c, 5, 1, 1, .8, col); c.fillStyle = '#ffe066'; c.beginPath(); c.arc(0, 0, .55, 0, 7); c.fill(); c.restore(); } } },
+  { name: 'daisy', r: [4.5, 5.5], weight: 14, colors: ['#f7f4ea'],
+    draw(c, s, col) { leaf(c, s * .6, s * .5, s * .6, s * .25, .7);
+      petalRing(c, 11, s * .55, s * .45, s * .16, col); c.fillStyle = '#f2c230'; c.beginPath(); c.arc(0, 0, s * .32, 0, 7); c.fill();
+      c.fillStyle = '#d79a12'; c.beginPath(); c.arc(s * .06, s * .06, s * .16, 0, 7); c.fill(); } },
+  { name: 'pansy', r: [4.5, 5.5], weight: 9, colors: ['#6b3fa0', '#2f3f9e', '#a8326e'],
+    draw(c, s, col) { leaf(c, -s * .5, s * .6, s * .55, s * .28, -.6);
+      c.fillStyle = col; [[-.35, -.45], [.35, -.45]].forEach(([x, y]) => { c.beginPath(); c.arc(x * s, y * s, s * .48, 0, 7); c.fill(); });
+      c.fillStyle = '#f3d23c'; [[-.55, .15], [.55, .15], [0, .45]].forEach(([x, y]) => { c.beginPath(); c.arc(x * s, y * s, s * .42, 0, 7); c.fill(); });
+      c.fillStyle = '#2a1640'; c.beginPath(); c.arc(0, s * .1, s * .28, 0, 7); c.fill();
+      c.fillStyle = '#fff6c8'; c.beginPath(); c.arc(0, s * .05, s * .1, 0, 7); c.fill(); } },
+  { name: 'marigold', r: [5, 6], weight: 10, colors: ['#ff9f1c', '#ffbf1f', '#e86a12'],
+    draw(c, s, col) { leaf(c, s * .5, -s * .7, s * .6, s * .22, -.9, '#2a5a24');
+      for (let ring = 3; ring >= 1; ring--) { c.fillStyle = ring % 2 ? col : '#c4520b';
+        const n = 6 + ring * 4; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + ring; c.beginPath(); c.arc(Math.cos(a) * s * ring * .26, Math.sin(a) * s * ring * .26, s * .24, 0, 7); c.fill(); } }
+      c.fillStyle = '#8a3a06'; c.beginPath(); c.arc(0, 0, s * .16, 0, 7); c.fill(); } },
+  { name: 'tulip', r: [5, 6], weight: 10, colors: ['#e0303a', '#ff6fa3', '#ffd23c', '#8e3fbf', '#ff7a2f'],
+    draw(c, s, col) { leaf(c, -s * .2, s * .7, s * .9, s * .3, 1.2); leaf(c, s * .5, -s * .5, s * .8, s * .25, -.4);
+      c.fillStyle = col; for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; c.beginPath(); c.ellipse(Math.cos(a) * s * .3, Math.sin(a) * s * .3, s * .62, s * .42, a, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(0, 0, s * .32, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(-s * .3, -s * .3, s * .3, s * .14, -.8, 0, 7); c.fill(); } },
+  { name: 'poppy', r: [5.5, 6.5], weight: 8, colors: ['#e3262e', '#ff5a36', '#f7f0e6'],
+    draw(c, s, col) { leaf(c, s * .7, s * .3, s * .55, s * .2, .2, '#4f7a3a');
+      petalRing(c, 4, s * .38, s * .52, s * .46, col, .4);
+      c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = .6; for (let i = 0; i < 4; i++) { const a = .4 + i * Math.PI / 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * s * .85, Math.sin(a) * s * .85); c.stroke(); }
+      c.fillStyle = '#1a1414'; c.beginPath(); c.arc(0, 0, s * .26, 0, 7); c.fill();
+      c.fillStyle = '#6b7a3a'; c.beginPath(); c.arc(0, 0, s * .12, 0, 7); c.fill(); } },
+  { name: 'rose', r: [5.5, 6.5], weight: 9, colors: ['#c8102e', '#e8577a', '#f6c1cc', '#fff1e0'],
+    draw(c, s, col) { leaf(c, s * .6, s * .6, s * .55, s * .3, .8, '#24502a'); leaf(c, -s * .7, s * .3, s * .5, s * .26, -.5, '#24502a');
+      for (let i = 0; i < 5; i++) { const rr = s * (.85 - i * .16), a = i * 1.3;
+        c.fillStyle = i % 2 ? col : 'rgba(0,0,0,.18)'; c.beginPath(); c.arc(Math.cos(a) * s * .06, Math.sin(a) * s * .06, rr, 0, 7); c.fill();
+        if (i % 2 === 0) { c.fillStyle = col; c.beginPath(); c.arc(Math.cos(a) * s * .06, Math.sin(a) * s * .06, rr * .88, 0, 7); c.fill(); } }
+      c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = .7; c.beginPath();
+      for (let t = 0; t < 12; t += .3) { const rr = t * s * .055; const x = Math.cos(t) * rr, y = Math.sin(t) * rr; t ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } },
+  { name: 'lavender', r: [5, 6.5], weight: 9, colors: ['#9b7fd6', '#8a6cc9', '#b49ae3'],
+    draw(c, s, col) { c.strokeStyle = '#5e7f4a'; c.lineWidth = .8;
+      for (let k = -1; k <= 1; k++) { const off = k * s * .35;
+        c.beginPath(); c.moveTo(-s, off); c.lineTo(s, off + k * s * .2); c.stroke();
+        c.fillStyle = col; for (let i = 0; i < 6; i++) { const x = -s * .2 + i * s * .22; c.beginPath(); c.ellipse(x, off + k * s * .2 * (x + s) / (2 * s), s * .16, s * .11, 0, 0, 7); c.fill(); } } } },
+  { name: 'sunflower', r: [8.5, 10], weight: 4, colors: ['#ffc928', '#ffb21a'],
+    draw(c, s, col) { leaf(c, s * .9, s * .2, s * .55, s * .32, .3, '#3e6b2a'); leaf(c, -s * .6, -s * .8, s * .5, s * .3, -1, '#3e6b2a');
+      petalRing(c, 18, s * .66, s * .36, s * .11, '#e89c12', .17);
+      petalRing(c, 18, s * .62, s * .36, s * .12, col);
+      c.fillStyle = '#5b3a14'; c.beginPath(); c.arc(0, 0, s * .45, 0, 7); c.fill();
+      c.fillStyle = '#3a2208'; for (let i = 0; i < 26; i++) { const a = i * 2.4, rr = Math.sqrt(i / 26) * s * .4; c.fillRect(Math.cos(a) * rr - .5, Math.sin(a) * rr - .5, 1, 1); } } },
+  { name: 'hydrangea', r: [8, 9.5], weight: 4, colors: ['#7ea6e8', '#d68fd0', '#a58be0', '#f2a6c8'],
+    draw(c, s, col, R) { leaf(c, s * .8, s * .55, s * .55, s * .3, .7, '#2c5a2c'); leaf(c, -s * .75, -s * .45, s * .5, s * .28, -2.4, '#2c5a2c');
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.arc(0, 0, s * .9, 0, 7); c.fill();
+      for (let i = 0; i < 22; i++) { const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * s * .72; c.save(); c.translate(Math.cos(a) * rr, Math.sin(a) * rr); c.rotate(R() * 3);
+        petalRing(c, 4, s * .1, s * .12, s * .09, R() < .3 ? '#ffffff' : col); c.restore(); } } },
+];
+const SPECIES_TOTAL = SPECIES.reduce((t, sp) => t + sp.weight, 0);
+function pickSpecies() { let w = rng() * SPECIES_TOTAL; for (const sp of SPECIES) { if ((w -= sp.weight) < 0) return sp; } return SPECIES[0]; }
+function mkFlower(x, y, bed, sp) {
+  return { x, y, bed, sp, r: sp.r[0] + rng() * (sp.r[1] - sp.r[0]), c: sp.colors[(rng() * sp.colors.length) | 0], rot: rng() * 6.283, seed: (rng() * 1e9) | 0, alive: true };
+}
+function plantBed(o) {
+  // scatter flowers of mixed sizes; each keeps clear of its neighbors and at least 8in from the bed's edge
+  const mine = [], tries = o.t === 'bed' ? o.w * o.h / 5 : Math.PI * o.r * o.r / 5;
+  for (let i = 0; i < tries; i++) {
+    const f = mkFlower(0, 0, o, pickSpecies()), inset = Math.max(8, f.r + 1);
+    if (o.t === 'bed') { if (o.w < inset * 2 || o.h < inset * 2) continue; f.x = o.x + inset + rng() * (o.w - inset * 2); f.y = o.y + inset + rng() * (o.h - inset * 2); }
+    else { if (o.r < inset) continue; const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * (o.r - inset); f.x = o.x + Math.cos(a) * d; f.y = o.y + Math.sin(a) * d; }
+    const x = f.x, y = f.y;
+    if (mine.every(q => Math.hypot(q.x - x, q.y - y) > (q.r + f.r) * .72 + 1)) mine.push(f);
+  }
+  return mine;
+}
+function drawFlower(f) {
+  g.save(); g.translate(f.x, f.y); g.rotate(f.rot);
+  f.sp.draw(g, f.r, f.c, mulberry32(f.seed));
+  g.restore();
+}
+
+
+// ---------- static painting ----------
+// ---------- grass types ----------
+// Each yard has its own turf: base color, blade shape (fine and dense vs coarse and wide),
+// mowed color, and for weedy lawns a scatter of dandelions, seed puffs, clover and plantain.
+const GRASS = [
+  { name: 'Kentucky bluegrass', note: 'fine, dense and blue-green',
+    tall: [142, 30, 22], blades: 4, width: .9, len: 4, light: [134, 34, 35], mid: [140, 30, 27], dark: [152, 30, 13], cut: [130, 30, 38] },
+  { name: 'Tall fescue', note: 'coarse, wide blades that grow in clumps',
+    tall: [104, 38, 19], blades: 2, width: 2.1, len: 6.5, light: [96, 40, 31], mid: [102, 38, 24], dark: [112, 40, 11], cut: [100, 36, 34], clumpy: true },
+  { name: 'Weedy lawn', note: 'full of dandelions, seed puffs, clover and plantain',
+    tall: [100, 36, 22], blades: 3, width: 1.1, len: 4.5, light: [86, 44, 33], mid: [98, 40, 27], dark: [116, 38, 15], cut: [94, 36, 37],
+    weeds: { dandelion: .028, puff: .008, plantain: .01, cloverPatches: 22 } },
+  { name: 'Perennial ryegrass', note: 'bright, glossy green',
+    tall: [98, 48, 24], blades: 3, width: 1.1, len: 5, light: [86, 56, 39], mid: [94, 50, 30], dark: [108, 46, 15], cut: [94, 46, 40] },
+  { name: 'Bermuda grass', note: 'low, fine and yellow-green',
+    tall: [80, 38, 26], blades: 4, width: .8, len: 3, light: [72, 46, 41], mid: [78, 40, 32], dark: [92, 38, 17], cut: [78, 38, 43] },
+  { name: 'Zoysia grass', note: 'thick, carpet-like turf',
+    tall: [116, 34, 21], blades: 5, width: .8, len: 3, light: [108, 36, 33], mid: [114, 34, 26], dark: [124, 34, 13], cut: [110, 32, 35] },
+  { name: 'St. Augustine grass', note: 'broad, flat, blue-green blades',
+    tall: [126, 32, 18], blades: 2, width: 2.6, len: 5, light: [120, 34, 29], mid: [124, 32, 22], dark: [134, 34, 10], cut: [122, 30, 32] },
+  { name: 'Clover and dandelion lawn', note: 'a little bluegrass, a lot of weeds',
+    tall: [128, 30, 22], blades: 3, width: 1, len: 4, light: [120, 34, 34], mid: [126, 30, 27], dark: [140, 30, 14], cut: [122, 30, 37],
+    weeds: { dandelion: .02, puff: .012, plantain: .004, cloverPatches: 40 } },
+];
+let G = GRASS[0], weed = new Uint8Array(N); // weed per cell: 0 none, 1 dandelion, 2 seed puff, 3 clover, 4 plantain
+const hsl = ([hh, ss, ll], dl = 0) => `hsl(${hh} ${ss}% ${ll + dl}%)`;
+function grassFor(i) { return GRASS[i % GRASS.length]; }
+function seedWeeds(i) {
+  weed.fill(0);
+  const w = G.weeds; if (!w) return;
+  const R = mulberry32(i * 613 + 5);
+  for (let p = 0; p < w.cloverPatches; p++) {
+    const cx = R() * GW, cy = R() * GH, r = 1.5 + R() * 3.5;
+    for (let gy = Math.floor(cy - r); gy <= cy + r; gy++) for (let gx = Math.floor(cx - r); gx <= cx + r; gx++) {
+      if (gx < 0 || gy < 0 || gx >= GW || gy >= GH) continue;
+      const k = gy * GW + gx; if (cells[k] && Math.hypot(gx - cx, gy - cy) <= r && R() < .8) weed[k] = 3;
+    }
+  }
+  for (let k = 0; k < N; k++) {
+    if (!cells[k] || weed[k]) continue;
+    const r = R();
+    if (r < w.dandelion) weed[k] = 1; else if (r < w.dandelion + w.puff) weed[k] = 2; else if (r < w.dandelion + w.puff + w.plantain) weed[k] = 4;
+  }
+}
+function paintTall(k) {
+  const x = (k % GW) * CELL, y = (k / GW | 0) * CELL, j = jit[k];
+  const [th, ts, tl] = G.tall;
+  g.fillStyle = `hsl(${th + j * 6} ${ts}% ${tl + j * (G.clumpy ? 4 : 2.5)}%)`; g.fillRect(x, y, CELL, CELL);
+  g.lineWidth = G.width; g.lineCap = G.width > 1.6 ? 'round' : 'butt';
+  for (let b = 0; b < G.blades; b++) {
+    const bx = x + rng() * CELL, by = y + rng() * CELL, tone = b % 3;
+    g.strokeStyle = tone === 0 ? hsl(G.light, j * 3) : tone === 1 ? hsl(G.dark) : hsl(G.mid, j * 2);
+    g.beginPath(); g.moveTo(bx, by + G.len * .6); g.lineTo(bx + (rng() - .5) * G.len, by - G.len); g.stroke();
+  }
+  g.lineCap = 'butt';
+}
+function paintWeed(k, mowed) {
+  const t = weed[k]; if (!t) return;
+  const R = mulberry32(k * 2654435761 >>> 0);
+  const x = (k % GW) * CELL + 4 + (R() - .5) * 3, y = (k / GW | 0) * CELL + 4 + (R() - .5) * 3;
+  if (t === 3) { // clover: trefoils, with the odd white flower while tall
+    for (let n = 0; n < (mowed ? 1 : 2); n++) {
+      const cx = x + (R() - .5) * 5, cy = y + (R() - .5) * 5, a0 = R() * 6.28;
+      g.fillStyle = mowed ? 'hsla(120,30%,48%,.55)' : 'hsl(118 34% 40%)';
+      for (let l = 0; l < 3; l++) { const a = a0 + l * 2.094; g.beginPath(); g.arc(cx + Math.cos(a) * 1.4, cy + Math.sin(a) * 1.4, 1.35, 0, 7); g.fill(); }
+    }
+    if (!mowed && R() < .25) { g.fillStyle = '#f3efe4'; g.beginPath(); g.arc(x, y - 1, 1.6, 0, 7); g.fill(); g.fillStyle = '#e9c9d6'; g.beginPath(); g.arc(x + .4, y - .6, .7, 0, 7); g.fill(); }
+    return;
+  }
+  // dandelion, seed puff and plantain all grow from a flat rosette of leaves that survives mowing
+  const leaves = t === 4 ? 5 : 7, len = t === 4 ? 4.2 : 4.6, wid = t === 4 ? 1.9 : 1.1;
+  g.fillStyle = t === 4 ? (mowed ? 'hsl(110 26% 32%)' : 'hsl(110 28% 30%)') : (mowed ? 'hsl(104 34% 28%)' : 'hsl(104 36% 26%)');
+  for (let l = 0; l < leaves; l++) { const a = l / leaves * 6.28 + R(); g.beginPath(); g.ellipse(x + Math.cos(a) * len * .5, y + Math.sin(a) * len * .5, len * .55, wid, a, 0, 7); g.fill(); }
+  if (mowed) return;
+  if (t === 1) { // yellow flower head
+    g.fillStyle = '#f7c81e'; g.beginPath(); g.arc(x + .5, y - .5, 2.4, 0, 7); g.fill();
+    g.fillStyle = '#ffe25a'; g.beginPath(); g.arc(x + .1, y - .9, 1.3, 0, 7); g.fill();
+    g.fillStyle = '#d9a00c'; g.beginPath(); g.arc(x + .5, y - .5, .6, 0, 7); g.fill();
+  } else if (t === 2) { // white seed puff
+    g.fillStyle = 'rgba(250,250,245,.85)'; g.beginPath(); g.arc(x + .5, y - .5, 2.9, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(200,200,195,.8)'; g.lineWidth = .4; for (let s = 0; s < 8; s++) { const a = s * .785; g.beginPath(); g.moveTo(x + .5, y - .5); g.lineTo(x + .5 + Math.cos(a) * 2.8, y - .5 + Math.sin(a) * 2.8); g.stroke(); }
+    g.fillStyle = '#9a8f70'; g.beginPath(); g.arc(x + .5, y - .5, .7, 0, 7); g.fill();
+  } else if (t === 4) { // plantain seed spike
+    g.strokeStyle = 'hsl(60 20% 40%)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3, y - 4); g.stroke();
+  }
+}
+function paintCut(k, s) {
+  const x = (k % GW) * CELL, y = (k / GW | 0) * CELL, j = jit[k];
+  const [ch, cs, cl] = G.cut;
+  g.fillStyle = `hsl(${ch + j * 4} ${cs}% ${cl + s * 7 + j * 1.4}%)`; g.fillRect(x, y, CELL, CELL);
+  if (weed[k]) paintWeed(k, true);
+}
+function mulch(shapeFn, bbox) {
+  g.save(); shapeFn(); g.clip();
+  g.fillStyle = '#5a3a25'; g.fillRect(bbox.x, bbox.y, bbox.w, bbox.h);
+  const n = (bbox.w * bbox.h) / 30;
+  for (let i = 0; i < n; i++) { g.fillStyle = rng() < .5 ? '#6e4a30' : '#432a1a'; g.fillRect(bbox.x + rng() * bbox.w, bbox.y + rng() * bbox.h, 2, 1.2); }
+  g.restore();
+}
+function bedShape(o) { return () => { g.beginPath(); if (o.t === 'bed') g.rect(o.x, o.y, o.w, o.h); else g.arc(o.x, o.y, o.r, 0, Math.PI * 2); }; }
+function paintStatic() {
+  g.fillStyle = '#4a3a2a'; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < N; k++) if (cells[k]) paintTall(k);
+  for (let k = 0; k < N; k++) if (cells[k] && weed[k]) paintWeed(k, false);
+  for (const o of Y.obs) {
+    if (o.t === 'pave') {
+      g.fillStyle = '#b8b3a6'; g.fillRect(o.x, o.y, o.w, o.h);
+      g.strokeStyle = '#9b968a'; g.lineWidth = 1;
+      const step = 72;
+      if (o.h > o.w) for (let y = o.y + step; y < o.y + o.h; y += step) { g.beginPath(); g.moveTo(o.x, y); g.lineTo(o.x + o.w, y); g.stroke(); }
+      else for (let x = o.x + step; x < o.x + o.w; x += step) { g.beginPath(); g.moveTo(x, o.y); g.lineTo(x, o.y + o.h); g.stroke(); }
+      for (let i = 0; i < o.w * o.h / 90; i++) { g.fillStyle = rng() < .5 ? '#c4bfb2' : '#a9a497'; g.fillRect(o.x + rng() * o.w, o.y + rng() * o.h, 1.5, 1.5); }
+      g.strokeStyle = '#8f8a7e'; g.strokeRect(o.x + .5, o.y + .5, o.w - 1, o.h - 1);
+    }
+    if (o.t === 'bed' || o.t === 'bedc') {
+      const bb = o.t === 'bed' ? o : { x: o.x - o.r, y: o.y - o.r, w: o.r * 2, h: o.r * 2 };
+      mulch(bedShape(o), bb);
+      g.strokeStyle = '#2e1d12'; g.lineWidth = 2.5; bedShape(o)(); g.stroke();
+    }
+    if (o.t === 'pool') {
+      g.fillStyle = '#e4e0d4'; g.fillRect(o.x - 6, o.y - 6, o.w + 12, o.h + 12); // coping
+      const gr = g.createLinearGradient(o.x, o.y, o.x + o.w, o.y + o.h);
+      gr.addColorStop(0, '#5fc6d8'); gr.addColorStop(1, '#2b8fb3');
+      g.fillStyle = gr; g.fillRect(o.x, o.y, o.w, o.h);
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5;
+      for (let i = 0; i < o.w * o.h / 900; i++) { const x = o.x + 8 + rng() * (o.w - 24), y = o.y + 8 + rng() * (o.h - 16); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 3, x + 12, y); g.stroke(); }
+      g.strokeStyle = '#1f6f8f'; g.lineWidth = 2; g.strokeRect(o.x, o.y, o.w, o.h);
+      g.strokeStyle = '#cfd3d4'; g.lineWidth = 2; // ladder
+      g.beginPath(); g.moveTo(o.x + o.w - 26, o.y - 4); g.lineTo(o.x + o.w - 26, o.y + 14); g.moveTo(o.x + o.w - 14, o.y - 4); g.lineTo(o.x + o.w - 14, o.y + 14);
+      for (let r = o.y + 3; r < o.y + 14; r += 5) { g.moveTo(o.x + o.w - 26, r); g.lineTo(o.x + o.w - 14, r); }
+      g.stroke();
+    }
+    if (o.t === 'pond') {
+      g.fillStyle = '#7a6a4c'; g.beginPath(); g.arc(o.x, o.y, o.r + 3, 0, 7); g.fill();
+      const gr = g.createRadialGradient(o.x - 20, o.y - 25, 10, o.x, o.y, o.r);
+      gr.addColorStop(0, '#3f87a8'); gr.addColorStop(1, '#1d4a63');
+      g.fillStyle = gr; g.beginPath(); g.arc(o.x, o.y, o.r - 2, 0, 7); g.fill();
+      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; g.fillStyle = i % 2 ? '#9a9186' : '#7f776d'; g.beginPath(); g.arc(o.x + Math.cos(a) * o.r, o.y + Math.sin(a) * o.r, 5 + rng() * 2, 0, 7); g.fill(); }
+      [[-30, 30, 10], [-44, 18, 7], [40, -40, 9], [20, 50, 6]].forEach(([dx, dy, r]) => {
+        g.fillStyle = '#3f7d34'; g.beginPath(); g.moveTo(o.x + dx, o.y + dy); g.arc(o.x + dx, o.y + dy, r, .4, Math.PI * 2 - .1); g.closePath(); g.fill();
+      });
+    }
+  }
+  for (const f of flowers) drawFlower(f);
+  for (const o of Y.obs) {
+    if (o.t === 'rock') {
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(o.x + 3, o.y + 4, o.r, o.r * .8, 0, 0, 7); g.fill();
+      g.fillStyle = '#8d918c'; g.strokeStyle = '#5c605b'; g.lineWidth = 1.5; g.beginPath();
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = o.r * (.84 + rng() * .24); i ? g.lineTo(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r) : g.moveTo(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r); }
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#b6bab3'; g.beginPath(); g.ellipse(o.x - o.r * .3, o.y - o.r * .35, o.r * .35, o.r * .22, -.5, 0, 7); g.fill();
+    }
+    if (o.t === 'tree') {
+      g.fillStyle = '#4b3324'; g.beginPath(); g.arc(o.x, o.y, o.tr, 0, 7); g.fill();
+      g.strokeStyle = '#6b4c37'; g.lineWidth = 1.5; g.beginPath(); g.arc(o.x, o.y, o.tr * .6, 0, 7); g.stroke();
+    }
+    if (o.t === 'house' || o.t === 'shed') drawRoof(o);
+  }
+}
+function drawRoof(o) {
+  const house = o.t === 'house', horiz = o.w >= o.h;
+  g.fillStyle = house ? '#5d544f' : '#7d5435'; g.fillRect(o.x, o.y, o.w, o.h);
+  g.strokeStyle = house ? '#4a423e' : '#5f3f27'; g.lineWidth = 1;
+  const step = house ? 9 : 11;
+  if (horiz) for (let y = o.y + step; y < o.y + o.h; y += step) { g.beginPath(); g.moveTo(o.x, y); g.lineTo(o.x + o.w, y); g.stroke(); }
+  else for (let x = o.x + step; x < o.x + o.w; x += step) { g.beginPath(); g.moveTo(x, o.y); g.lineTo(x, o.y + o.h); g.stroke(); }
+  // light falls from the top-left: shade the far half of the roof
+  g.fillStyle = 'rgba(0,0,0,.18)';
+  if (horiz) g.fillRect(o.x, o.y + o.h / 2, o.w, o.h / 2); else g.fillRect(o.x + o.w / 2, o.y, o.w / 2, o.h);
+  g.strokeStyle = house ? '#8a817a' : '#a3734d'; g.lineWidth = 3; g.beginPath();
+  if (horiz) { g.moveTo(o.x + 6, o.y + o.h / 2); g.lineTo(o.x + o.w - 6, o.y + o.h / 2); } else { g.moveTo(o.x + o.w / 2, o.y + 6); g.lineTo(o.x + o.w / 2, o.y + o.h - 6); }
+  g.stroke();
+  if (house) { g.fillStyle = '#7b3b2c'; g.fillRect(o.x + o.w * .72, o.y + o.h * .18, 22, 18); g.fillStyle = '#2a2523'; g.fillRect(o.x + o.w * .72 + 5, o.y + o.h * .18 + 4, 12, 10); }
+  g.strokeStyle = '#2b2522'; g.lineWidth = 2; g.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
+}
+
+// ---------- input ----------
+const input = { up: false, down: false, left: false, right: false };
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const padBtns = {};
+document.querySelectorAll('.pad button').forEach(b => {
+  const d = b.dataset.dir; padBtns[d] = b;
+  const on = e => { e.preventDefault(); audioInit(); setDir(d, true); if (state === 'title') startPlay(); try { b.setPointerCapture(e.pointerId); } catch (_) {} };
+  const off = e => { e.preventDefault(); setDir(d, false); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+function setDir(d, v) { input[d] = v; padBtns[d].classList.toggle('on', v); }
+window.addEventListener('keydown', e => {
+  const d = KEYMAP[e.code];
+  if (d || e.code === 'Space') e.preventDefault();
+  if (d) {
+    audioInit(); setDir(d, true);
+    if (state === 'title') startPlay();
+    return;
+  }
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  const dn = /^(Digit|Numpad)([0-9])$/.exec(e.code); if (dn) setBlades(dn[2] === '0' ? 10 : +dn[2], true);
+  if (e.code === 'KeyF' && !e.repeat) toggleFull();
+  if (e.code === 'KeyN' && !e.repeat) selectPlant(plantIdx + (e.shiftKey ? -1 : 1), true);
+  if (e.code === 'KeyB' && !e.repeat) { const i = ATTACH.findIndex(a => a.id === attach); setAttach(ATTACH[(i + 1) % ATTACH.length].id, true); }
+  if (e.code === 'KeyM' && !e.repeat) setModel(modelIdx + (e.shiftKey ? -1 : 1), true);
+  if (e.code === 'Space' && !e.repeat && state === 'play') useTool();
+  if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) {
+    const primary = document.querySelector('#card .btn'); if (primary && !overlay.hidden) primary.click();
+  }
+});
+window.addEventListener('keyup', e => { const d = KEYMAP[e.code]; if (d) setDir(d, false); });
+window.addEventListener('blur', () => { Object.keys(input).forEach(d => setDir(d, false)); if (state === 'play') togglePause(); });
+
+// ---------- audio ----------
+let actx = null, engOsc, engGain, noiseGain, sirenOsc, sirenGain, muted = true;
+function audioInit() {
+  if (actx || muted) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    engOsc = actx.createOscillator(); engOsc.type = M.snd.type; engOsc.frequency.value = M.snd.base;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+    engGain = actx.createGain(); engGain.gain.value = 0;
+    engOsc.connect(lp).connect(engGain).connect(actx.destination); engOsc.start();
+    const buf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = actx.createBufferSource(); ns.buffer = buf; ns.loop = true;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = .6;
+    noiseGain = actx.createGain(); noiseGain.gain.value = 0;
+    ns.connect(bp).connect(noiseGain).connect(actx.destination); ns.start();
+    sirenOsc = actx.createOscillator(); sirenOsc.type = 'square'; sirenOsc.frequency.value = 700;
+    const slp = actx.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 1400;
+    sirenGain = actx.createGain(); sirenGain.gain.value = 0;
+    sirenOsc.connect(slp).connect(sirenGain).connect(actx.destination); sirenOsc.start();
+  } catch (e) { actx = null; }
+}
+function audioTick(cutRate) {
+  if (!actx) return;
+  const t = actx.currentTime, running = state === 'play' && !muted;
+  const load = Math.min(1.6, Math.abs(mower.v) / M.v + Math.abs(mower.w) * .08);
+  engGain.gain.setTargetAtTime(running ? (.03 + load * .025) * M.snd.vol : 0, t, .08);
+  engOsc.frequency.setTargetAtTime(M.snd.base + load * M.snd.span, t, .12);
+  noiseGain.gain.setTargetAtTime(running ? Math.min(.05, cutRate * .004) : 0, t, .05);
+  sirenGain.gain.setTargetAtTime(running && police.length ? .018 : 0, t, .08);
+  sirenOsc.frequency.setTargetAtTime(Math.sin(pulse * 3) > 0 ? 900 : 650, t, .06);
+}
+function thud() {
+  rumble(.45, 120);
+  if (!actx || muted) return;
+  const o = actx.createOscillator(), gn = actx.createGain(), t = actx.currentTime;
+  o.type = 'triangle'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(40, t + .15);
+  gn.gain.setValueAtTime(.18, t); gn.gain.exponentialRampToValueAtTime(.001, t + .2);
+  o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + .22);
+}
+$('soundBtn').addEventListener('click', e => {
+  muted = !muted; e.currentTarget.textContent = 'Sound: ' + (muted ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!muted));
+  audioInit(); if (actx && actx.state === 'suspended') actx.resume();
+});
+
+// ---------- physics ----------
+function resolvePoint(px, py, R = COL_R) {
+  let dx = 0, dy = 0, hit = 0;
+  const push = (nx, ny, p) => { dx += nx * p; dy += ny * p; px += nx * p; py += ny * p; hit = Math.max(hit, p); };
+  if (px < R) push(1, 0, R - px);
+  if (px > W - R) push(-1, 0, px - (W - R));
+  if (py < R) push(0, 1, R - py);
+  if (py > H - R) push(0, -1, py - (H - R));
+  for (const o of Y.obs) {
+    if (o.t === 'house' || o.t === 'shed' || o.t === 'pool') {
+      const cx = clamp(px, o.x, o.x + o.w), cy = clamp(py, o.y, o.y + o.h);
+      const ex = px - cx, ey = py - cy, d = Math.hypot(ex, ey);
+      if (d < R) {
+        if (d < 1e-6) {
+          const l = px - o.x, r = o.x + o.w - px, t = py - o.y, b = o.y + o.h - py, mn = Math.min(l, r, t, b);
+          if (mn === l) push(-1, 0, l + R); else if (mn === r) push(1, 0, r + R); else if (mn === t) push(0, -1, t + R); else push(0, 1, b + R);
+        } else push(ex / d, ey / d, R - d);
+      }
+    } else if (o.t === 'tree' || o.t === 'rock' || o.t === 'pond') {
+      const RR = (o.t === 'tree' ? o.tr : o.r) + R, ex = px - o.x, ey = py - o.y, d = Math.hypot(ex, ey);
+      if (d < RR && d > 1e-6) push(ex / d, ey / d, RR - d);
+    }
+  }
+  return { dx, dy, hit };
+}
+// ---------- speed power-up ----------
+// One per yard, hidden under tall grass. Mowing its patch uncovers it; driving over it doubles speed for 20 seconds.
+const BOOST_SECS = 20;
+let power = null, boostT = 0;
+const speedMul = () => boostT > 0 ? 2 : 1;
+function placePower(i) {
+  const R = mulberry32(i * 7919 + 101), s = Y.start, trees = Y.obs.filter(o => o.t === 'tree');
+  for (let tries = 0; tries < 4000; tries++) {
+    const gx = 2 + Math.floor(R() * (GW - 4)), gy = 2 + Math.floor(R() * (GH - 4)), k = gy * GW + gx;
+    let ok = cells[k] === 1;
+    for (let dy = -2; ok && dy <= 2; dy++) for (let dx = -2; ok && dx <= 2; dx++) if (cells[k + dy * GW + dx] !== 1) ok = false; // in open grass
+    const x = (gx + .5) * CELL, y = (gy + .5) * CELL;
+    if (!ok || Math.hypot(x - s.x, y - s.y) < 260) continue;
+    if (trees.some(t => Math.hypot(x - t.x, y - t.y) < t.r + 10)) continue; // not under a canopy
+    power = { k, x, y, state: 'hidden', t: 0 }; return;
+  }
+  power = null;
+}
+function updatePower(dt) {
+  if (state === 'play' && boostT > 0) { boostT -= dt; if (boostT <= 0) { boostT = 0; flash('Speed boost over'); } }
+  if (!power) return;
+  power.t += dt;
+  if (power.state === 'hidden' && cells[power.k] === 2) { power.state = 'shown'; power.t = 0; flash('You found a speed boost! Drive over it.'); }
+  if (power.state === 'shown' && state === 'play') {
+    const P = cutter(mower), bodyR = pulls(M) ? 30 : 30 * mscale;
+    if (Math.hypot(mower.x - power.x, mower.y - power.y) < bodyR || Math.hypot(P.x - power.x, P.y - power.y) < DECK.y) {
+      power.state = 'taken'; boostT = BOOST_SECS;
+      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, sp = 90 + Math.random() * 90; parts.push({ x: power.x, y: power.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .8, max: .8, c: i % 2 ? '#f2c14e' : '#fff3b0', sz: 2.6 }); }
+      flash('Speed boost! 2× speed for 20 seconds');
+    }
+  }
+}
+function drawPower() {
+  if (!power || power.state !== 'shown') return;
+  const bob = Math.sin(power.t * 5) * 1.5, glow = .5 + .5 * Math.sin(power.t * 8);
+  ctx.save(); ctx.translate(power.x, power.y + bob);
+  const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+  gr.addColorStop(0, `rgba(255,220,90,${.55 + .3 * glow})`); gr.addColorStop(1, 'rgba(255,220,90,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 26, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1d1d1d'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.moveTo(2, -8); ctx.lineTo(-5, 1); ctx.lineTo(-1, 1); ctx.lineTo(-3, 8); ctx.lineTo(5, -2); ctx.lineTo(1, -2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawBoostAura() {
+  if (boostT <= 0) return;
+  const P = pulls(M) ? 1 : mscale, fade = boostT < 3 ? (Math.sin(boostT * 14) > 0 ? 1 : .35) : 1;
+  ctx.save(); ctx.globalAlpha = .55 * fade; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -pulse * 60;
+  ctx.beginPath(); ctx.arc(mower.x, mower.y, 46 * P, 0, 7); ctx.stroke(); ctx.restore();
+}
+
+// ---------- horse poop ----------
+// Piles sit in the grass. When the blades hit one it explodes and leaves a splatter.
+// Splatter is kept as data (not painted into the lawn) so a sweeper can later pick it up
+// and haul it to a compost pile: each splatter's blobs are what would get swept.
+let poops = [], booms = [], poopsHit = 0;
+function placePoop(i) {
+  poops = []; booms = []; poopsHit = 0;
+  const R = mulberry32(i * 4219 + 37), s = Y.start, trees = Y.obs.filter(o => o.t === 'tree');
+  const want = 3 + (i % 4);
+  for (let tries = 0; tries < 6000 && poops.length < want; tries++) {
+    const gx = 2 + Math.floor(R() * (GW - 4)), gy = 2 + Math.floor(R() * (GH - 4)), k = gy * GW + gx;
+    let ok = cells[k] === 1;
+    for (let dy = -2; ok && dy <= 2; dy++) for (let dx = -2; ok && dx <= 2; dx++) if (cells[k + dy * GW + dx] !== 1) ok = false;
+    const x = (gx + .5) * CELL, y = (gy + .5) * CELL;
+    if (!ok || Math.hypot(x - s.x, y - s.y) < 150) continue;
+    if (trees.some(t => Math.hypot(x - t.x, y - t.y) < t.r + 6)) continue;
+    if (poops.some(p => Math.hypot(p.x - x, p.y - y) < 110)) continue;
+    if (power && Math.hypot(power.x - x, power.y - y) < 70) continue;
+    const r = 9 + R() * 4;
+    poops.push({ x, y, r, state: 'pile', rot: R() * 6.283, seed: (R() * 1e9) | 0, splat: [] });
+  }
+}
+function explodePoop(p) {
+  p.state = 'splat'; poopsHit++;
+  const R = mulberry32(p.seed);
+  // the splatter left on the lawn: one big smear plus flung blobs
+  p.splat.push({ x: p.x, y: p.y, r: p.r * 1.3 });
+  for (let i = 0; i < 26; i++) { const a = R() * Math.PI * 2, d = 10 + R() * 46; p.splat.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 1.5 + R() * 4.5 * (1 - d / 70) }); }
+  for (let i = 0; i < 48; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 260;
+    parts.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .5 + Math.random() * .5, max: 1,
+      c: ['#5a3b1c', '#6e4a22', '#4a2f14', '#8a6a3a', '#c9b27a'][(Math.random() * 5) | 0], sz: 2 + Math.random() * 4 });
+  }
+  booms.push({ x: p.x, y: p.y, t: 0 }); shake = Math.max(shake, .35); rumble(1, 320);
+  splatSound();
+  flash(poopsHit === 1 ? 'KABOOM! You mowed a pile of horse poop.' : `SPLAT! ${poopsHit} poop piles exploded`);
+}
+function splatSound() {
+  if (!actx || muted) return;
+  const t = actx.currentTime, n = actx.createBufferSource(), len = actx.sampleRate * .5, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+  n.buffer = buf; const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1800, t); lp.frequency.exponentialRampToValueAtTime(200, t + .4);
+  const gn = actx.createGain(); gn.gain.value = .5; n.connect(lp).connect(gn).connect(actx.destination); n.start(t);
+  thud();
+}
+function updateBooms(dt) { for (let i = booms.length - 1; i >= 0; i--) { booms[i].t += dt; if (booms[i].t > .45) booms.splice(i, 1); } }
+function drawPoop() {
+  for (const p of poops) {
+    if (p.state === 'swept') continue;
+    if (p.state === 'splat') {
+      ctx.fillStyle = 'rgba(74,47,20,.9)';
+      for (const b of p.splat) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); }
+      ctx.fillStyle = 'rgba(138,106,58,.5)';
+      for (let i = 0; i < p.splat.length; i += 3) { const b = p.splat[i]; ctx.beginPath(); ctx.arc(b.x - b.r * .3, b.y - b.r * .3, b.r * .4, 0, 7); ctx.fill(); }
+      continue;
+    }
+    // the pile: three lumps with a shine and a couple of flies circling
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(2, 3, p.r * 1.3, p.r, 0, 0, 7); ctx.fill();
+    [[-.35, .25, 1], [.4, .2, .85], [0, -.35, .8], [.05, .05, .6]].forEach(([dx, dy, k], i) => {
+      ctx.fillStyle = ['#5a3b1c', '#4f3318', '#644220', '#6e4a22'][i]; ctx.beginPath(); ctx.arc(dx * p.r, dy * p.r, p.r * .62 * k, 0, 7); ctx.fill();
+    });
+    ctx.fillStyle = 'rgba(255,240,200,.25)'; ctx.beginPath(); ctx.arc(-p.r * .25, -p.r * .45, p.r * .2, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#111';
+    for (let i = 0; i < 2; i++) { const a = pulse * (3 + i) + i * 3; ctx.fillRect(p.x + Math.cos(a) * p.r * 1.6 - 1, p.y + Math.sin(a * 1.3) * p.r * 1.2 - 1, 2, 2); }
+  }
+}
+function drawBooms() {
+  for (const b of booms) {
+    const k = b.t / .45;
+    ctx.save(); ctx.globalAlpha = 1 - k;
+    ctx.fillStyle = 'rgba(255,230,160,.8)'; ctx.beginPath(); ctx.arc(b.x, b.y, 10 + k * 40, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#fff2c8'; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(b.x, b.y, 14 + k * 70, 0, 7); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ---------- sweeper + compost ----------
+// The sweeper tractor brushes splattered (and unexploded) horse poop into its hopper.
+// Drive to the compost bin to dump the hopper.
+function pulls(md) { return md.kind === 'tow' || md.kind === 'sweep'; }
+const HOPPER_CAP = 60, PILE_SCOOPS = 8, BIN_W = 64, BIN_H = 52;
+let compost = null, hopper = 0, composted = 0, hopperWarned = false, dumpFx = 0;
+function placeCompost(i) {
+  const spots = [[12, 12], [W - BIN_W - 12, 12], [W - BIN_W - 12, H - BIN_H - 12], [12, H - BIN_H - 12],
+    [W / 2 - BIN_W / 2, 12], [W - BIN_W - 12, H / 2 - BIN_H / 2], [W / 2 - BIN_W / 2, H - BIN_H - 12], [12, H / 2 - BIN_H / 2]];
+  compost = null;
+  for (let n = 0; n < spots.length && !compost; n++) {
+    const [x, y] = spots[(n + i) % spots.length];
+    if (Math.hypot(x + BIN_W / 2 - Y.start.x, y + BIN_H / 2 - Y.start.y) < 140) continue;
+    let ok = true;
+    for (let gy = Math.floor((y - 8) / CELL); ok && gy <= Math.floor((y + BIN_H + 8) / CELL); gy++)
+      for (let gx = Math.floor((x - 8) / CELL); ok && gx <= Math.floor((x + BIN_W + 8) / CELL); gx++)
+        if (gx >= 0 && gy >= 0 && gx < GW && gy < GH && cells[gy * GW + gx] !== 1) ok = false;
+    if (ok) compost = { x, y, w: BIN_W, h: BIN_H, cx: x + BIN_W / 2, cy: y + BIN_H / 2 };
+  }
+  if (!compost) return;
+  for (let gy = Math.floor(compost.y / CELL); gy < Math.ceil((compost.y + BIN_H) / CELL); gy++)
+    for (let gx = Math.floor(compost.x / CELL); gx < Math.ceil((compost.x + BIN_W) / CELL); gx++) { const k = gy * GW + gx; if (cells[k]) { cells[k] = 0; weed[k] = 0; totalGrass--; } }
+}
+function sweepUp(m) {
+  const P = cutter(m), c = Math.cos(P.a), s = Math.sin(P.a);
+  const inBrush = (x, y, pad) => { const dx = x - P.x, dy = y - P.y, lx = dx * c + dy * s, ly = -dx * s + dy * c; return lx >= P.x0 - pad && lx <= P.x1 + pad && Math.abs(ly) <= DECK.y + pad; };
+  let got = 0;
+  for (const p of poops) {
+    if (p.state === 'pile' && inBrush(p.x, p.y, p.r * .5) && hopper + PILE_SCOOPS <= HOPPER_CAP) { p.state = 'swept'; hopper += PILE_SCOOPS; got += PILE_SCOOPS; }
+    if (p.state !== 'splat') continue;
+    for (let j = p.splat.length - 1; j >= 0 && hopper < HOPPER_CAP; j--) if (inBrush(p.splat[j].x, p.splat[j].y, p.splat[j].r)) { p.splat.splice(j, 1); hopper++; got++; }
+    if (!p.splat.length) p.state = 'swept';
+  }
+  if (got) for (let i = 0; i < Math.min(8, got * 2); i++) parts.push({ x: P.x + (Math.random() - .5) * 20, y: P.y + (Math.random() - .5) * DECK.y, vx: (Math.random() - .5) * 40, vy: (Math.random() - .5) * 40, life: .3, max: .3, c: '#6e4a22', sz: 2 });
+  if (hopper >= HOPPER_CAP && !hopperWarned) { hopperWarned = true; flash('Hopper full! Dump it in the compost bin.'); }
+  // dump when the hopper or the tractor reaches the bin
+  if (compost && hopper > 0) {
+    const near = (x, y) => x > compost.x - 34 && x < compost.x + compost.w + 34 && y > compost.y - 34 && y < compost.y + compost.h + 34;
+    if (near(P.x, P.y) || near(m.x, m.y)) {
+      for (let i = 0; i < Math.min(40, hopper); i++) { const sp = .6 + Math.random() * .3;
+        parts.push({ x: P.x, y: P.y, vx: (compost.cx - P.x) / sp * (.8 + Math.random() * .4), vy: (compost.cy - P.y) / sp * (.8 + Math.random() * .4), life: sp, max: sp, c: ['#5a3b1c', '#6e4a22', '#4a2f14'][i % 3], sz: 2.5 }); }
+      flash(`Dumped ${hopper} scoops into the compost bin`);
+      composted += hopper; browns += hopper; if (compostDone) compostStock += hopper; hopper = 0; hopperWarned = false; dumpFx = .8;
+    }
+  }
+}
+function drawCompost() {
+  if (!compost) return;
+  const { x, y, w, h: hh } = compost;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 4, y + 5, w, hh);
+  ctx.fillStyle = '#3b2a1a'; ctx.fillRect(x, y, w, hh);
+  const level = Math.min(1, (compostDone ? compostStock : composted) / 150);
+  ctx.fillStyle = '#4e3418'; ctx.fillRect(x + 5, y + 5, w - 10, hh - 10);
+  if (level > 0) { ctx.fillStyle = compostDone ? '#2b1d0f' : (greens && !browns) ? '#5f7a34' : '#6b4a24'; const r = 6 + level * (Math.min(w, hh) / 2 - 8); ctx.beginPath(); ctx.ellipse(x + w / 2, y + hh / 2, r * 1.25, r, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(160,190,90,.6)'; for (let i = 0; i < 6; i++) ctx.fillRect(x + w / 2 - r + ((i * 37) % (r * 2)), y + hh / 2 - r * .5 + ((i * 23) % r), 2, 1.5); }
+  ctx.strokeStyle = '#9c7a4e'; ctx.lineWidth = 5; ctx.strokeRect(x + 2.5, y + 2.5, w - 5, hh - 5);
+  ctx.strokeStyle = '#7a5c36'; ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x, y + i * hh / 4); ctx.lineTo(x + 5, y + i * hh / 4); ctx.moveTo(x + w - 5, y + i * hh / 4); ctx.lineTo(x + w, y + i * hh / 4); ctx.stroke(); }
+  if (dumpFx > 0) { ctx.globalAlpha = dumpFx; ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3; ctx.strokeRect(x - 4, y - 4, w + 8, hh + 8); ctx.globalAlpha = 1; }
+  ctx.fillStyle = '#f1e7cf'; ctx.font = 'bold 9px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('COMPOST', x + w / 2, y + hh + 11);
+  ctx.restore();
+}
+function drawSweeper(c, rr, depth, half, fill, L, tongue, spin) {
+  // lawn sweeper in its own frame: x points toward the hitch. Brush in front, hopper behind.
+  c.fillStyle = 'rgba(0,0,0,.25)'; rr(-depth / 2 + 3, -half + 4, depth, half * 2, 6); c.fill();
+  c.strokeStyle = '#3a3a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(depth / 2 - 2, -8); c.lineTo(tongue, 0); c.lineTo(depth / 2 - 2, 8); c.stroke();
+  c.fillStyle = '#151515'; rr(-4, -half - 6, 14, 7, 3); c.fill(); rr(-4, half - 1, 14, 7, 3); c.fill();
+  // hopper: canvas bag with the load showing
+  c.fillStyle = '#2f5d3a'; rr(-depth / 2, -half, depth * .62, half * 2, 5); c.fill();
+  if (fill > 0) { c.fillStyle = '#5a3b1c'; rr(-depth / 2 + 2, -half + 2, (depth * .62 - 4) * Math.min(1, fill), half * 2 - 4, 3); c.fill(); }
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; for (let y = -half + 6; y < half; y += 8) { c.beginPath(); c.moveTo(-depth / 2 + 1, y); c.lineTo(-depth / 2 + depth * .62 - 1, y); c.stroke(); }
+  // brush housing with spinning bristles
+  const bx = -depth / 2 + depth * .62;
+  c.fillStyle = L.body; rr(bx, -half, depth * .38, half * 2, 4); c.fill();
+  c.strokeStyle = '#1b1b1b'; c.lineWidth = 2;
+  for (let y = -half + ((spin * .5) % 6 + 6) % 6; y < half; y += 6) { c.beginPath(); c.moveTo(bx + 2, y); c.lineTo(bx + depth * .38 - 2, y + 3); c.stroke(); }
+}
+
+// ---------- mower attachments ----------
+// Side discharge throws clippings onto the lawn. The bagger catches them (empty it at the compost bin;
+// a full bag clogs the deck). The mulcher chops them fine so nothing is thrown or collected.
+const ATTACH = [
+  { id: 'side', name: 'Side discharge' },
+  { id: 'bag', name: 'Bagger' },
+  { id: 'mulch', name: 'Mulcher' },
+];
+const BAG_CAP = 1800, BAG_SCOOP = 25; // tall-grass cells a bag holds; cells per compost scoop
+let attach = 'side', bag = 0, bagWarned = false;
+const bagging = () => attach === 'bag' && !noBlades(M);
+function setAttach(id, announce) {
+  attach = id;
+  document.getElementById('flipBtn').addEventListener('click', useTool);
+document.querySelectorAll('[data-attach]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.attach === id)));
+  document.getElementById('bagStat').hidden = id !== 'bag';
+  try { localStorage.setItem('zt-attach', id); } catch (e) {}
+  if (announce) flash(ATTACH.find(a => a.id === id).name + (M.kind === 'sweep' ? ' (for mowers, not the sweeper)' : ''));
+}
+function bagFull() {
+  if (!bagWarned) { bagWarned = true; flash('Bagger full! Empty it at the compost bin.'); }
+}
+function emptyBag(m) {
+  if (!compost || bag < BAG_SCOOP * 2) return; // ignore a few stray clippings
+  const P = cutter(m);
+  const near = (x, y) => x > compost.x - 34 && x < compost.x + compost.w + 34 && y > compost.y - 34 && y < compost.y + compost.h + 34;
+  if (!near(m.x, m.y) && !near(P.x, P.y)) return;
+  for (let i = 0; i < 36; i++) { const sp = .6 + Math.random() * .3;
+    parts.push({ x: m.x, y: m.y, vx: (compost.cx - m.x) / sp * (.8 + Math.random() * .4), vy: (compost.cy - m.y) / sp * (.8 + Math.random() * .4), life: sp, max: sp, c: `hsl(${88 + Math.random() * 20} 50% ${36 + Math.random() * 14}%)`, sz: 2.2 }); }
+  const scoops = Math.max(1, Math.round(bag / BAG_SCOOP));
+  composted += scoops; greens += scoops; if (compostDone) compostStock += scoops; flash(`Emptied the bagger: ${scoops} scoop${scoops === 1 ? '' : 's'} of clippings composted`);
+  bag = 0; bagWarned = false; dumpFx = .8;
+}
+function drawBagger(m) {
+  // bags hang off the back with a chute tube from the deck's right side
+  if (!bagging()) return;
+  const fill = bag / BAG_CAP, kind = M.kind;
+  const rr = (x, y, w, hh, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, hh, r) : ctx.rect(x, y, w, hh); };
+  const bags = (bx) => {
+    for (const y0 of [-25, 2]) {
+      ctx.fillStyle = '#2f3a2e'; rr(bx, y0, 20, 23, 5); ctx.fill();
+      if (fill > 0) { ctx.fillStyle = '#6f9a3c'; rr(bx + 2, y0 + 2, 16 * Math.min(1, fill), 19, 3); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; for (let x = bx + 5; x < bx + 20; x += 5) { ctx.beginPath(); ctx.moveTo(x, y0 + 2); ctx.lineTo(x, y0 + 21); ctx.stroke(); }
+    }
+    if (fill >= 1) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; rr(bx - 1, -26, 22, 52, 6); ctx.stroke(); }
+  };
+  ctx.save();
+  if (pulls(M)) {
+    // on the towed deck: bags behind it
+    ctx.translate(m.tx, m.ty); ctx.rotate(m.ta);
+    const bx = -15 * mscale - 22;
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, DECK.y + 2); ctx.quadraticCurveTo(bx + 10, DECK.y + 4, bx + 10, 24); ctx.stroke();
+    bags(bx);
+  } else if (kind === 'push') {
+    ctx.translate(m.x, m.y); ctx.rotate(m.a); ctx.scale(mscale, mscale);
+    if (fill > 0) { ctx.fillStyle = 'rgba(111,154,60,.85)'; rr(-35, -10, 22 * Math.min(1, fill), 20, 4); ctx.fill(); }
+  } else {
+    ctx.translate(m.x, m.y); ctx.rotate(m.a); ctx.scale(mscale, mscale);
+    const bx = kind === 'tractor' ? -64 : M.stand ? -72 : -60;
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(6, 32); ctx.quadraticCurveTo(bx + 10, 38, bx + 10, 24); ctx.stroke();
+    bags(bx);
+  }
+  ctx.restore();
+}
+
+// ---------- hot compost + pitchfork ----------
+// Greens (grass clippings from the bagger) plus browns (horse poop from the sweeper) make the pile cook and steam.
+// Walk up with the pitchfork and flip it to keep it hot; three flips while it is steaming finishes the compost.
+const FLIPS_TO_FINISH = 3;
+let greens = 0, browns = 0, flips = 0, heat = 0, flipBoost = 0, flipT = 0, compostDone = false, steam = [];
+const noBlades = md => md.kind === 'sweep' || md.kind === 'fork' || md.kind === 'barrow';
+const cooking = () => greens > 0 && browns > 0 && !compostDone;
+function atBin(x, y, pad = 34) { return compost && x > compost.x - pad && x < compost.x + compost.w + pad && y > compost.y - pad && y < compost.y + compost.h + pad; }
+function compostStatus() {
+  if (compostDone) return 'Finished';
+  if (!greens && !browns) return 'Empty';
+  if (!browns) return 'Needs browns';
+  if (!greens) return 'Needs greens';
+  return 'Steaming';
+}
+function tryFlip() {
+  if (M.kind !== 'fork') { flash('Pick the pitchfork in the garage to flip the compost'); return; }
+  if (!atBin(mower.x, mower.y, 40)) { flash('Walk up to the compost bin to flip it'); return; }
+  if (flipT > 0) return;
+  flipT = .5;
+  for (let i = 0; i < 22; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, sp = 60 + Math.random() * 120;
+    parts.push({ x: compost.cx + (Math.random() - .5) * 30, y: compost.cy + (Math.random() - .5) * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .6, max: .6, c: ['#3b2a16', '#5a3b1c', '#6f9a3c', '#2f2112'][i % 4], sz: 2.5 }); }
+  if (compostDone) { flash('This compost is finished. Dark, crumbly and ready for the garden.'); return; }
+  if (!cooking()) { flash(!greens && !browns ? 'The bin is empty. Add greens and browns first.' : !browns ? 'Add browns: sweep up horse poop and dump it here' : 'Add greens: bag some grass clippings and empty them here'); return; }
+  flips++; flipBoost = 1;
+  for (let i = 0; i < 18; i++) steam.push(mkSteam(1.6));
+  if (flips >= FLIPS_TO_FINISH) { compostDone = true; compostStock = composted; flash('Finished compost! Dark, crumbly and ready for the garden.'); }
+  else flash(`Flipped the compost (${flips} of ${FLIPS_TO_FINISH}). It's heating up!`);
+}
+function mkSteam(big = 1) {
+  return { x: compost.cx + (Math.random() - .5) * (compost.w - 18), y: compost.cy + (Math.random() - .5) * (compost.h - 18),
+    vx: (Math.random() - .5) * 8, vy: -(14 + Math.random() * 16) * big, r: 4 + Math.random() * 4, life: 1.6 + Math.random() * .8, max: 2.4 };
+}
+function updateCompost(dt) {
+  flipT = Math.max(0, flipT - dt); flipBoost = Math.max(0, flipBoost - dt / 6);
+  const target = cooking() ? .35 + .65 * Math.min(greens, browns) / Math.max(greens, browns) : 0;
+  heat += (target - heat) * Math.min(1, dt * .8);
+  if (compost && cooking()) { let n = (heat * 5 + flipBoost * 14) * dt; while (n > 0) { if (Math.random() < n) steam.push(mkSteam()); n -= 1; } }
+  for (let i = steam.length - 1; i >= 0; i--) { const s = steam[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.r += dt * 9; if (s.life <= 0) steam.splice(i, 1); }
+}
+function drawSteam() {
+  for (const s of steam) {
+    const a = Math.min(1, s.life / s.max * 1.4) * .32;
+    const g2 = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
+    g2.addColorStop(0, `rgba(245,245,240,${a})`); g2.addColorStop(1, 'rgba(245,245,240,0)');
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+  }
+}
+function drawForkPerson(c, rr, m, L) {
+  // someone on foot carrying a pitchfork, seen from above; the fork lifts during a flip
+  const sway = Math.sin((m.dl + m.dr) * .12) * 2.5, lift = flipT > 0 ? Math.sin((.5 - flipT) / .5 * Math.PI) : 0;
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(2, 3, 16, 13, 0, 0, 7); c.fill();
+  // fork: handle and tines, forward of the body
+  const reach = 30 + lift * 6;
+  c.strokeStyle = '#a07a4a'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, 6); c.lineTo(reach, 6 - lift * 4); c.stroke();
+  c.strokeStyle = '#b9bcc0'; c.lineWidth = 1.6;
+  c.beginPath(); c.moveTo(reach, 0 - lift * 4); c.lineTo(reach, 12 - lift * 4); c.stroke();
+  for (const ty of [0, 4, 8, 12]) { c.beginPath(); c.moveTo(reach, ty - lift * 4); c.lineTo(reach + 9, ty - lift * 4); c.stroke(); }
+  // arms to the handle
+  c.strokeStyle = L.body; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(0, -9 + sway); c.lineTo(10, 5); c.moveTo(0, 9 + sway); c.lineTo(4, 7); c.stroke();
+  // shoulders, hat
+  c.fillStyle = L.body; c.beginPath(); c.ellipse(-1, sway * .5, 7, 13, 0, 0, 7); c.fill();
+  c.fillStyle = L.accent; c.beginPath(); c.arc(-1, sway * .5, 8, 0, 7); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.arc(-1, sway * .5, 4.5, 0, 7); c.fill();
+}
+
+// ---------- game controller (Xbox layout, standard mapping) ----------
+// Left stick or D-pad drives (analog), RT / LT are gas and reverse.
+// A start / confirm / flip compost, B attachment, X next mower, Y fullscreen,
+// LB / RB fewer / more blades, Menu pause, View sound. On the yard picker, D-pad left/right changes yard.
+const pad = { t: 0, s: 0, prev: [] };
+const PAD_DZ = .18;
+const deadzone = v => Math.abs(v) < PAD_DZ ? 0 : (v - Math.sign(v) * PAD_DZ) / (1 - PAD_DZ);
+function activePad() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of list) if (gp && gp.connected) return gp;
+  return null;
+}
+function rumble(strength, ms) {
+  const gp = activePad(), act = gp && gp.vibrationActuator;
+  if (act && act.playEffect) act.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * .6 }).catch(() => {});
+}
+function pollPad() {
+  const gp = activePad();
+  if (!gp) { pad.t = pad.s = 0; pad.prev = []; return; }
+  const on = i => !!(gp.buttons[i] && gp.buttons[i].pressed), val = i => gp.buttons[i] ? gp.buttons[i].value : 0;
+  const hit = i => on(i) && !pad.prev[i];
+  let t = -deadzone(gp.axes[1] || 0) + val(7) - val(6), s = deadzone(gp.axes[0] || 0);
+  if (on(12)) t += 1; if (on(13)) t -= 1; if (on(14)) s -= 1; if (on(15)) s += 1;
+  pad.t = clamp(t, -1, 1); pad.s = clamp(s, -1, 1);
+  if (state === 'title') {
+    pad.s = 0;
+    if (hit(14) || hit(15)) { loadYard((levelIdx + (hit(15) ? 1 : YARDS.length - 1)) % YARDS.length); showTitle(); }
+    else if (Math.abs(pad.t) > .3) { audioInit(); startPlay(); }
+  }
+  if (hit(0)) {
+    if (!overlay.hidden) { const primary = document.querySelector('#card .btn'); if (primary) primary.click(); }
+    else if (state === 'play') useTool();
+  }
+  if (hit(1)) { const i = ATTACH.findIndex(a => a.id === attach); setAttach(ATTACH[(i + 1) % ATTACH.length].id, true); }
+  if (hit(2)) setModel(modelIdx + 1, true);
+  if (hit(3)) toggleFull();
+  if (hit(4)) setBlades(Math.max(1, blades - 1), true);
+  if (hit(5)) setBlades(Math.min(10, blades + 1), true);
+  if (hit(9)) togglePause();
+  if (hit(8)) document.getElementById('soundBtn').click();
+  pad.prev = gp.buttons.map(b => b.pressed);
+}
+window.addEventListener('gamepadconnected', () => flash('Controller connected. Left stick or D-pad to drive.'));
+window.addEventListener('gamepaddisconnected', () => flash('Controller disconnected'));
+
+// ---------- wheelbarrow + garden ----------
+// Load finished compost into the wheelbarrow at the bin, wheel it anywhere on the lawn and press the action key
+// to spread a mound of compost and plant the plant picked on the seed shelf. Plants grow over about 20 seconds.
+// The blades will chop a plant just like a flower, so mow around your garden.
+const BARROW_CAP = 10, SCOOPS_PER_PLANT = 2, GROW_SECS = 20;
+let barrow = 0, compostStock = 0, plants = [], plantIdx = 0;
+const blob = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+const PLANTS = [
+  { name: 'Tomato', R: 17, draw(c, R, f, ripe) {
+      for (let i = 0; i < 7; i++) { const a = i * .9 + f(); blob(c, Math.cos(a) * R * .45, Math.sin(a) * R * .45, R * (.34 + f() * .12), i % 2 ? '#2f6b2a' : '#3d7f33'); }
+      c.strokeStyle = '#8a6a3a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-2, -2); c.lineTo(2, 2); c.stroke();
+      if (ripe) for (let i = 0; i < 5; i++) { const a = i * 1.26 + .3; blob(c, Math.cos(a) * R * .55, Math.sin(a) * R * .55, R * .17, i % 3 ? '#e2382c' : '#f07a2a'); blob(c, Math.cos(a) * R * .55 - 1, Math.sin(a) * R * .55 - 1, R * .05, 'rgba(255,255,255,.5)'); } } },
+  { name: 'Pepper', R: 14, draw(c, R, f, ripe) {
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + f(); blob(c, Math.cos(a) * R * .4, Math.sin(a) * R * .4, R * .38, i % 2 ? '#2c6a2e' : '#3a8138'); }
+      if (ripe) for (let i = 0; i < 4; i++) { const a = i * 1.57 + .5; c.fillStyle = ['#d62828', '#f2b705', '#2f8a3a', '#d62828'][i]; c.beginPath(); c.ellipse(Math.cos(a) * R * .55, Math.sin(a) * R * .55, R * .25, R * .13, a, 0, 7); c.fill(); } } },
+  { name: 'Corn', R: 18, draw(c, R, f, ripe) {
+      for (let i = 0; i < 8; i++) { const a = i * .785 + f() * .3; c.fillStyle = i % 2 ? '#6aa84f' : '#7dbb5a'; c.beginPath(); c.ellipse(Math.cos(a) * R * .5, Math.sin(a) * R * .5, R * .55, R * .1, a, 0, 7); c.fill(); }
+      blob(c, 0, 0, R * .16, ripe ? '#d8b25a' : '#8fbf60');
+      if (ripe) { c.fillStyle = '#f2d16b'; c.beginPath(); c.ellipse(R * .25, R * .2, R * .26, R * .1, .7, 0, 7); c.fill(); c.fillStyle = '#9ccc65'; c.beginPath(); c.ellipse(R * .4, R * .32, R * .12, R * .08, .7, 0, 7); c.fill(); } } },
+  { name: 'Pumpkin', R: 21, draw(c, R, f, ripe) {
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + f(); const x = Math.cos(a) * R * .55, y = Math.sin(a) * R * .55; blob(c, x, y, R * .3, '#3f7a35'); blob(c, x + R * .08, y - R * .06, R * .14, '#4f8f42'); }
+      c.strokeStyle = '#5a8a3a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-R * .8, R * .2); c.quadraticCurveTo(0, -R * .3, R * .8, R * .1); c.stroke();
+      if (ripe) { blob(c, -R * .1, R * .05, R * .38, '#e8811c'); c.strokeStyle = '#c4630f'; c.lineWidth = 1; for (const dx of [-.22, 0, .22]) { c.beginPath(); c.ellipse(-R * .1 + dx * R * .6, R * .05, R * .12, R * .36, 0, 0, 7); c.stroke(); } blob(c, -R * .1, R * .05 - R * .3, R * .07, '#5a3a1a'); } } },
+  { name: 'Lettuce', R: 12, draw(c, R, f) {
+      for (let ring = 3; ring >= 1; ring--) for (let i = 0; i < 5 + ring; i++) { const a = i / (5 + ring) * 6.28 + ring; blob(c, Math.cos(a) * R * ring * .22, Math.sin(a) * R * ring * .22, R * .3, ['#a8d672', '#8ccc5a', '#76b84a'][ring - 1]); }
+      blob(c, 0, 0, R * .2, '#c9e89a'); } },
+  { name: 'Carrot', R: 11, draw(c, R, f, ripe) {
+      c.strokeStyle = '#4f9a3a'; c.lineWidth = 1;
+      for (let i = 0; i < 9; i++) { const a = i * .7 + f() * .3; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * R, Math.sin(a) * R); c.stroke();
+        for (let s = .4; s < 1; s += .2) { c.beginPath(); c.moveTo(Math.cos(a) * R * s, Math.sin(a) * R * s); c.lineTo(Math.cos(a + .4) * R * (s + .12), Math.sin(a + .4) * R * (s + .12)); c.stroke(); } }
+      if (ripe) blob(c, 0, 0, R * .28, '#ef7d1a'); } },
+  { name: 'Strawberry', R: 12, draw(c, R, f, ripe) {
+      for (let i = 0; i < 5; i++) { const a = i * 1.26 + f(); for (let l = -1; l <= 1; l++) blob(c, Math.cos(a + l * .45) * R * .55, Math.sin(a + l * .45) * R * .55, R * .2, '#3f8a3a'); }
+      blob(c, 0, 0, R * .14, '#f6f2e6');
+      if (ripe) for (let i = 0; i < 3; i++) { const a = i * 2.1 + .8; c.fillStyle = '#e0233a'; c.beginPath(); c.ellipse(Math.cos(a) * R * .7, Math.sin(a) * R * .7, R * .15, R * .2, a, 0, 7); c.fill(); blob(c, Math.cos(a) * R * .7, Math.sin(a) * R * .7, R * .04, '#ffe08a'); } } },
+  { name: 'Sunflower', R: 17, draw(c, R, f, ripe) {
+      for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4; c.fillStyle = '#3e6b2a'; c.beginPath(); c.ellipse(Math.cos(a) * R * .6, Math.sin(a) * R * .6, R * .38, R * .2, a, 0, 7); c.fill(); }
+      const petals = ripe ? 16 : 8;
+      for (let i = 0; i < petals; i++) { const a = i / petals * 6.28; c.fillStyle = ripe ? '#ffc928' : '#9ccc65'; c.beginPath(); c.ellipse(Math.cos(a) * R * .45, Math.sin(a) * R * .45, R * .24, R * .08, a, 0, 7); c.fill(); }
+      blob(c, 0, 0, R * .3, ripe ? '#5b3a14' : '#6a9a4a'); } },
+  { name: 'Blueberry bush', R: 17, draw(c, R, f, ripe) {
+      blob(c, 0, 0, R * .9, '#24502c');
+      for (let i = 0; i < 12; i++) { const a = f() * 6.28, d = Math.sqrt(f()) * R * .7; blob(c, Math.cos(a) * d, Math.sin(a) * d, R * .2, i % 2 ? '#2f6a36' : '#3a7a40'); }
+      if (ripe) for (let i = 0; i < 14; i++) { const a = f() * 6.28, d = Math.sqrt(f()) * R * .75; blob(c, Math.cos(a) * d, Math.sin(a) * d, R * .09, i % 4 ? '#3f5fbf' : '#6a7fd6'); } } },
+  { name: 'Apple tree', R: 26, draw(c, R, f, ripe) {
+      blob(c, 0, 0, R * .9, '#2f6a2a');
+      for (let i = 0; i < 9; i++) { const a = i * .7 + f(), d = R * (.3 + f() * .35); blob(c, Math.cos(a) * d, Math.sin(a) * d, R * .32, i % 2 ? '#3a7d32' : '#46893a'); }
+      blob(c, -R * .25, -R * .25, R * .3, 'rgba(255,255,220,.08)');
+      if (ripe) for (let i = 0; i < 8; i++) { const a = i * .785 + f() * .3, d = R * (.35 + f() * .4); blob(c, Math.cos(a) * d, Math.sin(a) * d, R * .1, '#d7263d'); } } },
+];
+function drawPlantAt(c, p, x, y, grow, seed) {
+  const R = p.R, f = mulberry32(seed);
+  c.save(); c.translate(x, y);
+  c.fillStyle = '#2f2112'; c.beginPath(); c.arc(0, 0, R * .42 + 3, 0, 7); c.fill(); // compost mound
+  c.fillStyle = 'rgba(90,60,30,.6)'; for (let i = 0; i < 6; i++) { const a = i * 1.05; c.fillRect(Math.cos(a) * R * .4, Math.sin(a) * R * .4, 1.5, 1.5); }
+  const s = .22 + .78 * grow; c.scale(s, s); c.rotate(seed % 6);
+  p.draw(c, R, f, grow >= .75);
+  c.restore();
+}
+function selectPlant(i, announce) {
+  plantIdx = (i + PLANTS.length) % PLANTS.length;
+  document.querySelectorAll('[data-plant]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.plant === plantIdx)));
+  if (announce) flash('Seed: ' + PLANTS[plantIdx].name);
+}
+function buildShelf() {
+  const wrap = document.getElementById('shelf');
+  wrap.innerHTML = PLANTS.map((p, i) => `<button class="seed" data-plant="${i}" aria-pressed="${i === 0}"><canvas width="96" height="96" aria-hidden="true"></canvas><span>${p.name}</span></button>`).join('');
+  wrap.querySelectorAll('.seed').forEach(b => {
+    const p = PLANTS[+b.dataset.plant], c = b.querySelector('canvas').getContext('2d');
+    c.fillStyle = '#3d5a2e'; c.fillRect(0, 0, 96, 96); c.setTransform(2, 0, 0, 2, 0, 0);
+    const k = 18 / Math.max(p.R, 12); c.translate(24, 24); c.scale(k, k);
+    drawPlantAt(c, p, 0, 0, 1, 12345);
+    b.addEventListener('click', () => selectPlant(+b.dataset.plant, true));
+  });
+}
+function barrowAction() {
+  if (atBin(mower.x, mower.y, 40)) {
+    if (!compostDone) { flash(composted ? 'The compost isn\'t finished yet. Flip it with the pitchfork.' : 'The bin is empty. Make compost first.'); return; }
+    if (barrow >= BARROW_CAP) { flash('The wheelbarrow is full'); return; }
+    if (compostStock <= 0) { flash('The bin is out of finished compost'); return; }
+    const take = Math.min(BARROW_CAP - barrow, compostStock); barrow += take; compostStock -= take;
+    for (let i = 0; i < 10; i++) parts.push({ x: compost.cx, y: compost.cy, vx: (mower.x - compost.cx) * 1.6 + (Math.random() - .5) * 30, vy: (mower.y - compost.cy) * 1.6 + (Math.random() - .5) * 30, life: .5, max: .5, c: '#2f2112', sz: 2.5 });
+    flash(`Loaded ${take} scoops of compost (${barrow}/${BARROW_CAP})`); return;
+  }
+  if (barrow < SCOOPS_PER_PLANT) { flash('The wheelbarrow is empty. Load finished compost at the bin.'); return; }
+  const p = PLANTS[plantIdx], x = mower.x + Math.cos(mower.a) * 30, y = mower.y + Math.sin(mower.a) * 30;
+  const k = clamp(Math.floor(y / CELL), 0, GH - 1) * GW + clamp(Math.floor(x / CELL), 0, GW - 1);
+  const blocked = x < 10 || y < 10 || x > W - 10 || y > H - 10 || !cells[k] || atBin(x, y, 10)
+    || plants.some(o => o.alive && Math.hypot(o.x - x, o.y - y) < (o.p.R + p.R) * .8)
+    || flowers.some(fl => fl.alive && Math.hypot(fl.x - x, fl.y - y) < p.R + 4);
+  if (blocked) { flash('No room to plant here. Try an open patch of lawn.'); return; }
+  plants.push({ p, x, y, t: 0, seed: (Math.random() * 1e9) | 0, alive: true });
+  barrow -= SCOOPS_PER_PLANT;
+  for (let i = 0; i < 12; i++) parts.push({ x, y, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 90, life: .4, max: .4, c: '#2f2112', sz: 2.2 });
+  flash(`Planted ${/^(Corn|Lettuce)$/.test(p.name) ? '' : /^[AEIOU]/.test(p.name) ? 'an ' : 'a '}${p.name.toLowerCase()}`);
+}
+function useTool() {
+  if (M.kind === 'fork') tryFlip();
+  else if (M.kind === 'barrow') barrowAction();
+  else flash('Pick the pitchfork or the wheelbarrow in the garage to use a tool');
+}
+function updatePlants(dt) { if (state === 'play') for (const p of plants) p.t += dt; }
+function drawPlants() { for (const p of plants) if (p.alive) drawPlantAt(ctx, p.p, p.x, p.y, Math.min(1, p.t / GROW_SECS), p.seed); }
+function chopPlants(P, c, s) {
+  for (const p of plants) {
+    if (!p.alive) continue;
+    const dx = p.x - P.x, dy = p.y - P.y, lx = dx * c + dy * s, ly = -dx * s + dy * c;
+    if (lx >= P.x0 && lx <= P.x1 && Math.abs(ly) <= DECK.y) {
+      p.alive = false;
+      for (let i = 0; i < 16; i++) parts.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 160, vy: (Math.random() - .5) * 160, life: .6, max: .6, c: i % 3 ? '#3d7f33' : '#2f2112', sz: 2.4 });
+      flash(`You mowed your ${p.p.name.toLowerCase()}!`);
+    }
+  }
+}
+function drawBarrowPerson(c, rr, m, L) {
+  // someone pushing a wheelbarrow, seen from above: tray and wheel in front, handles to the hands
+  const sway = Math.sin((m.dl + m.dr) * .12) * 2.5, load = barrow / BARROW_CAP;
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(10, 3, 26, 14, 0, 0, 7); c.fill();
+  c.strokeStyle = '#8a6a3a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(2, -8); c.lineTo(30, -6); c.moveTo(2, 8); c.lineTo(30, 6); c.stroke();
+  c.fillStyle = '#151515'; rr(31, -2.5, 9, 5, 2); c.fill(); // wheel
+  c.fillStyle = '#2f7d6a'; c.beginPath(); c.moveTo(10, -11); c.lineTo(32, -8); c.lineTo(32, 8); c.lineTo(10, 11); c.closePath(); c.fill();
+  c.fillStyle = '#1f5a4c'; c.beginPath(); c.moveTo(13, -8); c.lineTo(29, -6); c.lineTo(29, 6); c.lineTo(13, 8); c.closePath(); c.fill();
+  if (load > 0) { c.fillStyle = '#2f2112'; c.beginPath(); c.ellipse(21, 0, 4 + load * 6, 3 + load * 4, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(120,90,50,.6)'; c.fillRect(19, -2, 1.5, 1.5); c.fillRect(23, 1, 1.5, 1.5); }
+  c.strokeStyle = L.body; c.lineWidth = 4; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-2, -9 + sway); c.lineTo(3, -8); c.moveTo(-2, 9 + sway); c.lineTo(3, 8); c.stroke();
+  c.fillStyle = L.body; c.beginPath(); c.ellipse(-4, sway * .5, 7, 13, 0, 0, 7); c.fill();
+  c.fillStyle = L.accent; c.beginPath(); c.arc(-4, sway * .5, 8, 0, 7); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.arc(-4, sway * .5, 4.5, 0, 7); c.fill();
+}
+
+// ---------- police ----------
+const COP_R = 22, COP_V = 118, COP_TURN = 3.2, CATCH_D = () => COP_R + 24 * mscale;
+let policeOn = false;
+function setPolice(on) {
+  policeOn = on; const b = document.getElementById('policeBtn');
+  b.textContent = 'Police: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('zt-police', on ? '1' : '0'); } catch (e) {}
+  if (!on) police = [];
+}
+function copsWanted() { return policeOn && flowers.length ? Math.min(5, Math.floor(flowersLost * 5 / flowers.length)) : 0; }
+function spawnCop() {
+  const spots = [[40, 40], [W / 2, 40], [W - 40, 40], [40, H / 2], [W - 40, H / 2], [40, H - 40], [W / 2, H - 40], [W - 40, H - 40]];
+  let best = null, bestD = -1;
+  for (const [x0, y0] of spots) {
+    const r = resolvePoint(x0, y0, COP_R), x = x0 + r.dx, y = y0 + r.dy;
+    if (resolvePoint(x, y, COP_R).hit > 1) continue;
+    const d = Math.hypot(x - mower.x, y - mower.y) - (police.some(c => Math.hypot(c.x - x, c.y - y) < 80) ? 500 : 0);
+    if (d > bestD) { bestD = d; best = [x, y]; }
+  }
+  if (!best) best = [W - 40, H - 40];
+  police.push({ x: best[0], y: best[1], a: Math.atan2(mower.y - best[1], mower.x - best[0]), v: 0, chkT: .8, chkX: best[0], chkY: best[1], detour: 0, dir: 1 });
+  flash(police.length === 1 ? 'Uh oh. Police are on the way!' : `${police.length} police cars after you!`);
+}
+function surfaceAway(o, x, y) { // distance from point to a solid's edge, and the outward normal
+  if (o.t === 'house' || o.t === 'shed' || o.t === 'pool') {
+    const cx = clamp(x, o.x, o.x + o.w), cy = clamp(y, o.y, o.y + o.h), d = Math.hypot(x - cx, y - cy);
+    return d > 1e-6 ? { d, nx: (x - cx) / d, ny: (y - cy) / d } : { d: 0, nx: 0, ny: 0 };
+  }
+  const R = o.t === 'tree' ? o.tr : o.r, ex = x - o.x, ey = y - o.y, dc = Math.hypot(ex, ey) || 1;
+  return { d: dc - R, nx: ex / dc, ny: ey / dc };
+}
+function updateCops(dt) {
+  for (const c of police) {
+    let dx = mower.x - c.x, dy = mower.y - c.y; const dist = Math.hypot(dx, dy) || 1;
+    if (dist < CATCH_D()) { caught(); return; }
+    dx /= dist; dy /= dist;
+    for (const o of Y.obs) {
+      if (o.t === 'pave' || o.t === 'bed' || o.t === 'bedc') continue;
+      const s = surfaceAway(o, c.x, c.y), reach = COP_R + 46;
+      if (s.d < reach) { const f = (reach - s.d) / reach * 1.7; dx += s.nx * f; dy += s.ny * f; }
+    }
+    for (const o of police) if (o !== c) { const ex = c.x - o.x, ey = c.y - o.y, d = Math.hypot(ex, ey) || 1; if (d < 60) { dx += ex / d * (60 - d) / 40; dy += ey / d * (60 - d) / 40; } }
+    let want = Math.atan2(dy, dx) + (c.detour > 0 ? c.dir * 1.3 : 0);
+    let diff = Math.atan2(Math.sin(want - c.a), Math.cos(want - c.a));
+    c.a += clamp(diff, -COP_TURN * dt, COP_TURN * dt);
+    const vt = COP_V * (.5 + .5 * Math.max(0, Math.cos(diff)));
+    c.v += (vt - c.v) * Math.min(1, dt * 3);
+    c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt;
+    const r = resolvePoint(c.x, c.y, COP_R); c.x += r.dx; c.y += r.dy;
+    c.detour -= dt; c.chkT -= dt;
+    if (c.chkT <= 0) { // stuck on something: swing around it for a moment
+      if (Math.hypot(c.x - c.chkX, c.y - c.chkY) < 25) { c.detour = 1.1; c.dir = Math.random() < .5 ? -1 : 1; }
+      c.chkT = .8; c.chkX = c.x; c.chkY = c.y;
+    }
+  }
+}
+let caughtTimer = 0;
+function caught() {
+  state = 'caught'; overlay.hidden = false; shake = .3; thud();
+  Object.keys(input).forEach(d => setDir(d, false));
+  card.innerHTML = `
+    <div class="eyebrow">Busted</div>
+    <h2>Noah I told you not to touch the flowers! :(</h2>
+    <p>The yard is starting over.</p>
+    <div class="btns"><button class="btn" id="retryBtn">Try again</button></div>`;
+  const reset = () => { clearTimeout(caughtTimer); if (state === 'caught') { loadYard(levelIdx); showTitle(); } };
+  $('retryBtn').addEventListener('click', reset);
+  caughtTimer = setTimeout(reset, 3500);
+}
+function drawCop(c) {
+  const blink = Math.sin(pulse * 14) > 0;
+  ctx.save(); ctx.translate(c.x, c.y);
+  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 70);
+  glow.addColorStop(0, blink ? 'rgba(255,40,40,.35)' : 'rgba(40,110,255,.35)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 70, 0, 7); ctx.fill();
+  ctx.rotate(c.a);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(3, 4, 27, 15, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#121418'; roundRect(-25, -13, 50, 26, 6); ctx.fill();          // black hood and trunk
+  ctx.fillStyle = '#f2f3f0'; ctx.fillRect(-11, -13, 22, 26);                       // white doors
+  ctx.fillStyle = '#28374a'; roundRect(7, -10, 8, 20, 2); ctx.fill();             // windshield
+  ctx.fillStyle = '#28374a'; roundRect(-16, -9, 6, 18, 2); ctx.fill();            // rear window
+  ctx.fillStyle = '#dfe2df'; ctx.fillRect(-9, -11, 15, 22);                        // roof
+  ctx.fillStyle = blink ? '#ff3b30' : '#6b1a16'; ctx.fillRect(-3, -10, 5, 10);     // light bar
+  ctx.fillStyle = blink ? '#1d3f8a' : '#2f7bff'; ctx.fillRect(-3, 0, 5, 10);
+  ctx.fillStyle = '#ffe9a8'; ctx.fillRect(23, -11, 2, 5); ctx.fillRect(23, 6, 2, 5); // headlights
+  ctx.restore();
+}
+
+function collide(m) {
+  let hit = 0;
+  const tow = pulls(M), fork = M.kind === 'fork' || M.kind === 'barrow', R = fork ? 14 : tow ? 27 : COL_R, offs = fork ? [0] : tow ? [-9, 9] : COL_OFF;
+  for (let pass = 0; pass < 2; pass++) for (const off of offs) {
+    const r = resolvePoint(m.x + Math.cos(m.a) * off, m.y + Math.sin(m.a) * off, R);
+    m.x += r.dx; m.y += r.dy; hit = Math.max(hit, r.hit);
+  }
+  return hit;
+}
+
+// ---------- mowing ----------
+const LIGHT = Math.atan2(-.94, .34); // stripes read light when mowing toward the sun
+// where the blades are: under the mower, or on the deck a tractor is towing
+function cutter(m) {
+  if (pulls(M)) return { x: m.tx, y: m.ty, a: m.ta, x0: -15 * mscale, x1: 15 * mscale };
+  return { x: m.x, y: m.y, a: m.a, x0: DECK.x0, x1: DECK.x1 };
+}
+const TOW_HITCH = 46; // hitch sits this far behind the tractor's center
+const towLen = () => 30 + 15 * mscale; // hitch to the middle of the towed deck
+function resetTrailer(m) {
+  const d = TOW_HITCH + towLen();
+  m.ta = m.a; m.tx = m.x - Math.cos(m.a) * d; m.ty = m.y - Math.sin(m.a) * d;
+}
+function updateTrailer(m) {
+  // the deck follows the hitch like a trailer: it points from where it is toward the hitch
+  const hx = m.x - Math.cos(m.a) * TOW_HITCH, hy = m.y - Math.sin(m.a) * TOW_HITCH;
+  let ta = Math.atan2(hy - m.ty, hx - m.tx);
+  const bend = Math.atan2(Math.sin(ta - m.a), Math.cos(ta - m.a));
+  if (Math.abs(bend) > 1.3) ta = m.a + Math.sign(bend) * 1.3; // no jackknifing past this
+  m.ta = ta; m.tx = hx - Math.cos(ta) * towLen(); m.ty = hy - Math.sin(ta) * towLen();
+  const r = resolvePoint(m.tx, m.ty, Math.min(DECK.y * .7, 40));
+  m.tx += r.dx; m.ty += r.dy;
+}
+function mowDeck(m) {
+  if (noBlades(M)) return 0; // the sweeper has brushes and the pitchfork has tines, not blades
+  if (bagging() && bag >= BAG_CAP) { bagFull(); return 0; } // clogged until emptied
+  const P = cutter(m);
+  const c = Math.cos(P.a), s = Math.sin(P.a);
+  const travel = m.v < -5 ? P.a + Math.PI : P.a;
+  const shade = Math.cos(travel - LIGHT);
+  const corners = [[P.x0, -DECK.y], [P.x1, -DECK.y], [P.x0, DECK.y], [P.x1, DECK.y]].map(([lx, ly]) => [P.x + lx * c - ly * s, P.y + lx * s + ly * c]);
+  const gx0 = clamp(Math.floor(Math.min(...corners.map(p => p[0])) / CELL), 0, GW - 1), gx1 = clamp(Math.floor(Math.max(...corners.map(p => p[0])) / CELL), 0, GW - 1);
+  const gy0 = clamp(Math.floor(Math.min(...corners.map(p => p[1])) / CELL), 0, GH - 1), gy1 = clamp(Math.floor(Math.max(...corners.map(p => p[1])) / CELL), 0, GH - 1);
+  let tall = 0;
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+    const k = gy * GW + gx; if (!cells[k]) continue;
+    const dx = (gx + .5) * CELL - P.x, dy = (gy + .5) * CELL - P.y;
+    const lx = dx * c + dy * s, ly = -dx * s + dy * c;
+    if (lx < P.x0 || lx > P.x1 || ly < -DECK.y || ly > DECK.y) continue;
+    if (cells[k] === 1) { cells[k] = 2; cutCount++; tall++; stripe[k] = shade; paintCut(k, shade); }
+    else if (Math.abs(stripe[k] - shade) > .25 && Math.abs(m.v) > 20) { stripe[k] = shade; paintCut(k, shade); }
+  }
+  if (bagging()) bag = Math.min(BAG_CAP, bag + tall);
+  // flowers under the deck
+  for (const f of flowers) {
+    if (!f.alive) continue;
+    const dx = f.x - P.x, dy = f.y - P.y; if (dx * dx + dy * dy > 2500 * mscale * mscale) continue;
+    const lx = dx * c + dy * s, ly = -dx * s + dy * c;
+    if (lx >= P.x0 && lx <= P.x1 && ly >= -DECK.y && ly <= DECK.y) destroyFlower(f);
+  }
+  // horse poop under the blades blows up
+  for (const p of poops) {
+    if (p.state !== 'pile') continue;
+    const dx = p.x - P.x, dy = p.y - P.y, lx = dx * c + dy * s, ly = -dx * s + dy * c;
+    if (lx >= P.x0 - p.r * .5 && lx <= P.x1 + p.r * .5 && Math.abs(ly) <= DECK.y + p.r * .5) explodePoop(p);
+  }
+  chopPlants(P, c, s);
+  return tall;
+}
+function destroyFlower(f) {
+  f.alive = false; flowersLost++;
+  const cr = f.r + 3;
+  g.save(); bedShape(f.bed)(); g.clip(); g.beginPath(); g.arc(f.x, f.y, cr, 0, 7); g.clip();
+  g.fillStyle = '#5a3a25'; g.fillRect(f.x - cr, f.y - cr, cr * 2, cr * 2);
+  for (let i = 0; i < cr * 2; i++) { g.fillStyle = rng() < .5 ? '#6e4a30' : '#432a1a'; g.fillRect(f.x - cr + rng() * cr * 2, f.y - cr + rng() * cr * 2, 2, 1.2); }
+  g.restore();
+  for (const o of flowers) if (o.alive && Math.hypot(o.x - f.x, o.y - f.y) < cr + o.r + 2) drawFlower(o);
+  for (let i = 0; i < 4 + f.r; i++) parts.push({ x: f.x, y: f.y, vx: (Math.random() - .5) * 140, vy: (Math.random() - .5) * 140, life: .7, max: .7, c: f.c, sz: 1.6 + f.r * .18 });
+  flash(flowersLost === 1 ? `You mowed a ${f.sp.name}! Watch the flower beds.` : `Mowed a ${f.sp.name} · ${flowersLost} flowers lost`);
+}
+function spray(m, n) {
+  const P = cutter(m), c = Math.cos(P.a), s = Math.sin(P.a);
+  const cx = P.x + c * 6 - s * (DECK.y + 4), cy = P.y + s * 6 + c * (DECK.y + 4);
+  for (let i = 0; i < n && parts.length < 420; i++) {
+    const sp = 70 + Math.random() * 120, fw = (Math.random() - .5) * 60 + m.v * .4;
+    parts.push({ x: cx, y: cy, vx: -s * sp + c * fw, vy: c * sp + s * fw, life: .45 + Math.random() * .35, max: .8,
+      c: `hsl(${88 + Math.random() * 20} 55% ${42 + Math.random() * 16}%)`, sz: 1.6 + Math.random(), land: true });
+  }
+}
+
+// ---------- messages / overlay ----------
+const msgEl = $('msg'); let msgT = 0;
+function flash(t) { msgEl.textContent = t; msgEl.classList.add('show'); msgT = 1.6; }
+const overlay = $('overlay'), card = $('card');
+function bestOf(i) { const v = parseFloat(store.get('zt-best-' + i)); return isFinite(v) ? v : null; }
+function showTitle() {
+  state = 'title'; overlay.hidden = false;
+  card.innerHTML = `
+    <div class="eyebrow">Yard ${levelIdx + 1} of ${YARDS.length}</div>
+    <h2>${Y.name}</h2>
+    <p><strong>${G.name}:</strong> ${G.note}.</p>
+    <p>Cut 95% of the tall grass. Par is ${fmt(Y.par)}${bestOf(levelIdx) ? ', your best is ' + fmt(bestOf(levelIdx)) : ''}. Keep the deck out of the flower beds.</p>
+    <div class="yards">${YARDS.map((y, i) => {
+      const b = bestOf(i);
+      const st = +(store.get('zt-stars-' + i) || 0);
+      return `<button class="yard-btn" data-yard="${i}" aria-pressed="${i === levelIdx}" title="${y.name}${b ? ' · best ' + fmt(b) : ''}" aria-label="Yard ${i + 1}, ${y.name}${st ? ', ' + st + ' stars' : ''}"><b>${i + 1}</b><small class="${st ? 'won' : ''}">${st ? '★'.repeat(st) : '·'}</small></button>`;
+    }).join('')}</div>
+    <div class="btns"><button class="btn" id="startBtn">Start mowing</button></div>
+    <p style="font-size:13px">Or just press an arrow key.</p>`;
+  card.querySelectorAll('.yard-btn').forEach(b => b.addEventListener('click', () => { loadYard(+b.dataset.yard); showTitle(); }));
+  $('startBtn').addEventListener('click', () => { audioInit(); startPlay(); });
+}
+function startPlay() { overlay.hidden = true; state = 'play'; if (actx && actx.state === 'suspended') actx.resume(); }
+function finish() {
+  state = 'done';
+  const t = time, prev = bestOf(levelIdx), isBest = prev === null || t < prev;
+  if (isBest) store.set('zt-best-' + levelIdx, String(t));
+  const stars = (t <= Y.par && flowersLost === 0) ? 3 : (t <= Y.par * 1.4 && flowersLost <= 3) ? 2 : 1;
+  if (stars > +(store.get('zt-stars-' + levelIdx) || 0)) store.set('zt-stars-' + levelIdx, String(stars));
+  const last = levelIdx === YARDS.length - 1;
+  overlay.hidden = false;
+  card.innerHTML = `
+    <div class="eyebrow">${isBest ? 'New best time' : 'Yard finished'}</div>
+    <h2>${stars === 3 ? 'Clean cut' : stars === 2 ? 'Nice stripes' : 'Lawn mowed'}</h2>
+    <div class="stars" aria-label="${stars} of 3 stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}">★</span>`).join('')}</div>
+    <div class="results">
+      <div class="stat"><small>Time</small><b>${fmt(t)}</b></div>
+      <div class="stat"><small>Par</small><b>${fmt(Y.par)}</b></div>
+      <div class="stat"><small>Flowers lost</small><b>${flowersLost}</b></div>
+    </div>
+    <p>${stars < 3 ? (t > Y.par ? 'Beat par with no flowers lost for three stars. Long straight rows with pivot turns are fastest.' : 'Beat par with no flowers lost for three stars.') : 'Under par with every flower standing.'}</p>
+    <div class="btns">
+      <button class="btn" id="nextBtn">${last ? 'Back to yard 1' : 'Next yard'}</button>
+      <button class="btn ghost" id="againBtn">Mow again</button>
+      <button class="btn ghost" id="keepBtn">Finish the edges</button>
+    </div>`;
+  $('nextBtn').addEventListener('click', () => { loadYard((levelIdx + 1) % YARDS.length); showTitle(); });
+  $('againBtn').addEventListener('click', () => { loadYard(levelIdx); showTitle(); });
+  $('keepBtn').addEventListener('click', () => { freeMow = true; startPlay(); flash('Clock stopped. Mow the rest at leisure.'); });
+}
+let paused = false;
+function togglePause() {
+  if (state === 'play') {
+    state = 'paused'; paused = true; overlay.hidden = false;
+    card.innerHTML = `<div class="eyebrow">Paused</div><h2>Engine idling</h2><p>${Math.floor(cutCount / totalGrass * 100)}% mowed in ${fmt(time)}.</p>
+      <div class="btns"><button class="btn" id="resumeBtn">Resume</button><button class="btn ghost" id="restartBtn">Restart yard</button></div>`;
+    $('resumeBtn').addEventListener('click', togglePause);
+    $('restartBtn').addEventListener('click', () => { loadYard(levelIdx); showTitle(); });
+  } else if (state === 'paused') { paused = false; startPlay(); }
+  $('pauseBtn').textContent = state === 'paused' ? 'Resume' : 'Pause';
+}
+$('pauseBtn').addEventListener('click', togglePause);
+
+function updateHud() {
+  const p = totalGrass ? cutCount / totalGrass : 0;
+  $('pct').textContent = (Math.floor(p * 1000) / 10).toFixed(1) + '%';
+  $('barFill').style.width = (p * 100).toFixed(1) + '%';
+  $('time').textContent = fmt(time);
+  $('mph').textContent = (Math.abs(mower.v) * IN_PER_S_TO_MPH).toFixed(1);
+  $('boost').textContent = boostT > 0 ? '2× ' + Math.ceil(boostT) + 's' : '';
+  $('flowers').textContent = flowersLost;
+  $('cops').textContent = policeOn ? police.length : 'Off';
+  $('hopper').textContent = hopper + '/' + HOPPER_CAP;
+  $('composted').textContent = composted;
+  $('mix').textContent = composted ? `greens ${greens} · browns ${browns}` : '';
+  $('barrow').textContent = barrow + '/' + BARROW_CAP;
+  $('planted').textContent = plants.some(p => p.alive) ? plants.filter(p => p.alive).length + ' planted' : '';
+  $('compostState').textContent = compostStatus() + (cooking() || compostDone ? ` · ${flips}/${FLIPS_TO_FINISH} flips` : '');
+  $('bag').textContent = Math.round(bag / BAG_CAP * 100) + '%';
+}
+
+// ---------- update ----------
+let hintShown = false;
+function update(dt) {
+  const m = mower;
+  let tall = 0;
+  if (state === 'play') {
+    if (!freeMow) time += dt;
+    const t = clamp((input.up ? 1 : 0) - (input.down ? 1 : 0) + pad.t, -1, 1), s = clamp((input.right ? 1 : 0) - (input.left ? 1 : 0) + pad.s, -1, 1);
+    const k = Math.min(1, dt * M.acc);
+    if (M.kind === 'tractor' || pulls(M)) {
+      // car-style: up/down is the gas pedal, left/right turns the front wheels; it can't spin in place
+      const go = t < 0 ? t * .6 : t;
+      m.wl += (go - m.wl) * k; m.wr = m.wl;
+      m.steer += (s * M.turn - m.steer) * Math.min(1, dt * 6);
+    } else {
+      let tl = clamp(t + s * M.turn, -1, 1), tr = clamp(t - s * M.turn, -1, 1);
+      if (t < 0) { tl *= .65; tr *= .65; } // slower in reverse
+      m.wl += (tl - m.wl) * k; m.wr += (tr - m.wr) * k; m.steer *= .8;
+    }
+  } else { m.wl *= .85; m.wr *= .85; }
+  m.v = (m.wl + m.wr) / 2 * M.v * speedMul();
+  m.w = (M.kind === 'tractor' || pulls(M)) ? m.v * Math.tan(m.steer) / (44 * (pulls(M) ? 1 : mscale)) : (m.wl - m.wr) * Math.min(M.v, 160) / (TRACK * mscale);
+  m.a += m.w * dt; m.x += Math.cos(m.a) * m.v * dt; m.y += Math.sin(m.a) * m.v * dt;
+  m.dl += m.wl * M.v * speedMul() * dt; m.dr += m.wr * M.v * speedMul() * dt;
+  const hit = collide(m);
+  if (pulls(M)) updateTrailer(m);
+  bumpCd -= dt;
+  if (hit > .3) {
+    m.wl *= .9; m.wr *= .9;
+    if (bumpCd <= 0 && Math.abs(m.v) > 50) { thud(); shake = .18; bumpCd = .45; }
+  }
+  if (state === 'play' || state === 'done') tall = mowDeck(m);
+  if (state === 'play' && M.kind === 'sweep') sweepUp(m);
+  dumpFx = Math.max(0, dumpFx - dt);
+  if (tall && (attach === 'side' || M.kind === 'sweep')) spray(m, Math.min(12, tall * 2));
+  if (state === 'play' && bagging()) emptyBag(m);
+  if (state === 'play') {
+    while (police.length < copsWanted()) spawnCop();
+    updateCops(dt);
+  }
+  updatePower(dt); updateBooms(dt); updateCompost(dt); updatePlants(dt);
+  // particles
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .9; p.vy *= .9;
+    if (p.life <= 0) {
+      if (p.land && Math.random() < .35) { g.fillStyle = 'rgba(140,190,90,.45)'; g.fillRect(p.x, p.y, 1.5, 1.5); }
+      parts.splice(i, 1);
+    }
+  }
+  if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.classList.remove('show'); }
+  shake = Math.max(0, shake - dt);
+  pulse += dt;
+  const pct = cutCount / totalGrass;
+  if (state === 'play' && pct >= .85 && !hintShown) { hintShown = true; flash('Missed spots are marked in gold'); }
+  if (pct < .85) hintShown = false;
+  if (state === 'play' && !freeMow && pct >= GOAL) finish();
+  audioTick(tall / Math.max(dt, .001) * .02);
+}
+
+// ---------- render ----------
+function drawPush(c, rr, m, L) {
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(-10, 4, 44, 30, 0, 0, 7); c.fill();
+  // wheels
+  c.fillStyle = L.tire; [[-16, -31], [-16, 25], [14, -31], [14, 25]].forEach(([x, y]) => { rr(x, y, 11, 6, 2); c.fill(); });
+  // deck housing with the engine on top
+  c.fillStyle = L.frame; rr(-13, -28, 38, 56, 11); c.fill();
+  c.fillStyle = L.body; rr(-11, -26, 34, 52, 10); c.fill();
+  c.fillStyle = L.deckIn; c.beginPath(); c.arc(6, 0, 19, 0, 7); c.fill();
+  c.fillStyle = L.hood; c.beginPath(); c.arc(5, 0, 11, 0, 7); c.fill();
+  c.fillStyle = '#6a6a6a'; c.beginPath(); c.arc(5, 0, 5, 0, 7); c.fill();
+  c.fillStyle = '#2a2a2a'; c.fillRect(-11, 22, 10, 7); // side chute
+  // grass bag and handle
+  c.fillStyle = '#58703a'; rr(-36, -11, 24, 22, 5); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; for (let x = -32; x < -14; x += 5) { c.beginPath(); c.moveTo(x, -10); c.lineTo(x, 10); c.stroke(); }
+  c.strokeStyle = L.accent; c.lineWidth = 3; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-10, -15); c.lineTo(-40, -15); c.lineTo(-40, 15); c.lineTo(-10, 15); c.stroke();
+  // the person pushing it, seen from above
+  const sway = Math.sin((m.dl + m.dr) * .08) * 2;
+  c.strokeStyle = '#3a6fb0'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(-48, -11 + sway); c.lineTo(-40, -13); c.moveTo(-48, 11 + sway); c.lineTo(-40, 13); c.stroke();
+  c.fillStyle = '#3a6fb0'; c.beginPath(); c.ellipse(-49, sway, 7, 14, 0, 0, 7); c.fill();
+  c.fillStyle = '#5a3a22'; c.beginPath(); c.arc(-49, sway, 6.5, 0, 7); c.fill();
+}
+function drawTowDeck(c, rr, depth, half, n, L, tongue) {
+  // pull-behind deck in its own frame: x points toward the hitch
+  c.fillStyle = 'rgba(0,0,0,.25)'; rr(-depth / 2 + 3, -half + 4, depth, half * 2, 8); c.fill();
+  c.strokeStyle = '#3a3a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(depth / 2 - 2, -8); c.lineTo(tongue, 0); c.lineTo(depth / 2 - 2, 8); c.stroke();
+  c.fillStyle = '#151515'; [[-half - 4, -1], [half - 4, 1]].forEach(([y]) => { rr(-depth / 2 - 2, y, 12, 8, 3); c.fill(); rr(depth / 2 - 10, y, 12, 8, 3); c.fill(); });
+  c.fillStyle = L.deck; rr(-depth / 2, -half, depth, half * 2, 8); c.fill();
+  c.fillStyle = L.body; rr(-depth / 2, -half, depth, 5, [8, 8, 0, 0]); c.fill(); rr(-depth / 2, half - 5, depth, 5, [0, 0, 8, 8]); c.fill();
+  const cr = Math.min(half / n * .85, depth * .38);
+  for (let i = 0; i < n; i++) { const y = -half + (i + .5) * (half * 2 / n);
+    c.fillStyle = L.deckIn; c.beginPath(); c.arc(0, y, cr, 0, 7); c.fill();
+    c.fillStyle = '#6a6a6a'; c.beginPath(); c.arc(0, y, Math.max(1.5, cr * .25), 0, 7); c.fill(); }
+  c.fillStyle = '#2a2a2a'; c.fillRect(-6, half - 1, 14, 7); // discharge chute
+}
+function drawTractor(c, rr, m, L, tow) {
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(6, 4, 50, 34, 0, 0, 7); c.fill();
+  // mid-mount deck peeks out at the sides
+  if (tow) { c.strokeStyle = '#3a3a3a'; c.lineWidth = 4; c.beginPath(); c.moveTo(-40, 0); c.lineTo(-TOW_HITCH, 0); c.stroke(); c.fillStyle = '#888'; c.beginPath(); c.arc(-TOW_HITCH, 0, 3, 0, 7); c.fill(); }
+  else { c.fillStyle = L.deck; rr(-8, -30, 30, 60, 7); c.fill();
+  c.fillStyle = L.deckIn; rr(-5, -27, 24, 54, 5); c.fill();
+  c.fillStyle = L.deck; c.fillRect(0, 28, 14, 7); }
+  // big rear tires with tread
+  [[-1, m.dl], [1, m.dr]].forEach(([side, dist]) => {
+    const y0 = side < 0 ? -33 : 18, x0 = -42, len = 28, h = 15;
+    c.fillStyle = L.tire; rr(x0, y0, len, h, 5); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) { const x = x0 + ((i * 5 - dist * .9) % len + len) % len; if (x > x0 + 1 && x < x0 + len - 1) { c.beginPath(); c.moveTo(x, y0 + 1); c.lineTo(x, y0 + h - 1); c.stroke(); } }
+  });
+  // steering front wheels
+  [-21, 21].forEach(y => { c.save(); c.translate(32, y); c.rotate(m.steer || 0); c.fillStyle = L.tire; rr(-8, -4, 16, 8, 3); c.fill(); c.restore(); });
+  // frame, rear fenders, hood
+  c.fillStyle = L.frame; rr(-38, -14, 86, 28, 5); c.fill();
+  c.fillStyle = L.body; rr(-42, -31, 26, 8, 3); c.fill(); rr(-42, 23, 26, 8, 3); c.fill();
+  c.fillStyle = L.body; rr(-36, -15, 26, 30, 5); c.fill();
+  c.fillStyle = L.hood; rr(2, -13, 46, 26, 9); c.fill();
+  c.fillStyle = L.accent; c.fillRect(6, -12, 38, 3); c.fillRect(6, 9, 38, 3);
+  c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(6, -3, 38, 6);
+  c.fillStyle = '#1a1a1a'; rr(44, -9, 5, 18, 2); c.fill(); // grille
+  c.fillStyle = '#fff4b8'; c.fillRect(46, -12, 3, 4); c.fillRect(46, 8, 3, 4);
+  c.fillStyle = '#262626'; c.fillRect(-10, -13, 12, 26); // floor
+  c.fillStyle = L.seat; rr(-30, -11, 16, 22, 6); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.08)'; rr(-28, -9, 6, 18, 3); c.fill();
+  // steering wheel turns with the front wheels
+  c.save(); c.translate(-3, 0); c.rotate((m.steer || 0) * 2);
+  c.strokeStyle = '#111'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 6.5, 0, 7); c.stroke();
+  c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.stroke(); c.restore();
+}
+
+function drawMower(c, m, md, s) {
+  const L = md.look;
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
+  c.save(); c.translate(m.x, m.y); c.rotate(m.a); c.scale(s, s);
+  if (md.kind === 'push') { drawPush(c, rr, m, L); c.restore(); return; }
+  if (md.kind === 'fork') { drawForkPerson(c, rr, m, L); c.restore(); return; }
+  if (md.kind === 'barrow') { drawBarrowPerson(c, rr, m, L); c.restore(); return; }
+  if (md.kind === 'tractor') { drawTractor(c, rr, m, L); c.restore(); return; }
+  if (pulls(md)) {
+    if (m.preview) { c.save(); c.translate(-TOW_HITCH - 45, 0); md.kind === 'sweep' ? drawSweeper(c, rr, 30, 30, .45, L, 45, 0) : drawTowDeck(c, rr, 30, 30, 3, L, 45); c.restore(); }
+    drawTractor(c, rr, m, L, true); c.restore(); return;
+  }
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(md.stand ? -6 : 2, 4, md.stand ? 46 : 40, 33, 0, 0, 7); c.fill();
+  // deck
+  c.fillStyle = L.deck; rr(-8, -30, 30, 60, 7); c.fill();
+  c.fillStyle = L.deckIn; rr(-5, -27, 24, 54, 5); c.fill();
+  c.fillStyle = L.deck; c.fillRect(0, 28, 14, 7); // discharge chute (right side)
+  // rear drive tires with moving tread
+  const big = md.bigTires;
+  [[-1, m.dl], [1, m.dr]].forEach(([side, dist]) => {
+    const h = big ? 15 : 12, len = big ? 30 : 24, x0 = big ? -40 : -36, y0 = side < 0 ? (big ? -33 : -30) : 18;
+    c.fillStyle = L.tire; rr(x0, y0, len, h, 4); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) { const x = x0 + ((i * 5 - dist * .9) % len + len) % len; if (x > x0 + 1 && x < x0 + len - 1) { c.beginPath(); c.moveTo(x, y0 + 1); c.lineTo(x, y0 + h - 1); c.stroke(); } }
+    if (md.rims) { c.fillStyle = md.rims; c.fillRect(x0 + len / 2 - 5, side < 0 ? y0 - 1 : y0 + h - 2, 10, 3); }
+  });
+  // front casters
+  c.fillStyle = L.tire; rr(26, -22, 10, 6, 2); c.fill(); rr(26, 16, 10, 6, 2); c.fill();
+  if (md.rims) { c.fillStyle = md.rims; c.fillRect(29, -23, 4, 2); c.fillRect(29, 21, 4, 2); }
+  // stand-on platform at the back
+  if (md.stand) {
+    c.fillStyle = '#2a2a2a'; rr(-50, -14, 14, 28, 3); c.fill();
+    c.strokeStyle = '#444'; c.lineWidth = 1; for (let y = -11; y < 13; y += 4) { c.beginPath(); c.moveTo(-48, y); c.lineTo(-38, y); c.stroke(); }
+  }
+  // frame + body
+  c.fillStyle = L.frame; rr(-34, -16, 66, 32, 5); c.fill();
+  c.fillStyle = L.body; rr(-32, -14, 46, 28, 5); c.fill();
+  if (md.fenders) { c.fillStyle = L.body; rr(-37, -31, 26, 9, 4); c.fill(); rr(-37, 22, 26, 9, 4); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-35, -30, 22, 2); c.fillRect(-35, 23, 22, 2); }
+  if (md.trim) { c.fillStyle = L.accent; c.fillRect(-32, -16, 62, 2); c.fillRect(-32, 14, 62, 2); }
+  if (md.stripes) { c.fillStyle = L.accent; c.fillRect(-30, -7, 44, 3); c.fillRect(-30, 4, 44, 3); }
+  c.fillStyle = '#262626'; c.fillRect(14, -12, 18, 24); // foot plate
+  c.strokeStyle = '#3d3d3d'; c.lineWidth = 1; for (let x = 17; x < 32; x += 4) { c.beginPath(); c.moveTo(x, -10); c.lineTo(x, 10); c.stroke(); }
+  if (md.lights) { c.fillStyle = '#fff4b8'; c.fillRect(30, -11, 3, 5); c.fillRect(30, 6, 3, 5); }
+  if (md.stand) {
+    // engine sits mid-frame; the operator stands behind it holding the control bars
+    c.fillStyle = L.hood; rr(-22, -12, 26, 24, 4); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(-18, -8, 2, 16); c.fillRect(-12, -8, 2, 16);
+    c.strokeStyle = '#e8e8e2'; c.lineWidth = 2.5; c.lineCap = 'round';
+    [[-1, m.wl], [1, m.wr]].forEach(([side, w]) => { const y = side * 11; c.beginPath(); c.moveTo(-36, y); c.lineTo(-30 + w * 4, y); c.stroke(); });
+    c.fillStyle = '#3b2a20'; c.beginPath(); c.arc(-43, 0, 6, 0, 7); c.fill(); // operator's hat seen from above
+    c.restore(); return;
+  }
+  c.fillStyle = L.hood; rr(-33, -12, 14, 24, 3); c.fill(); // engine hood
+  if (md.bolt) {
+    c.fillStyle = L.accent; c.beginPath(); c.moveTo(-24, -9); c.lineTo(-29, 1); c.lineTo(-26, 1); c.lineTo(-28, 9); c.lineTo(-22, -2); c.lineTo(-25, -2); c.closePath(); c.fill();
+  } else { c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(-31, -8, 2, 16); }
+  if (md.highSeat) {
+    c.fillStyle = L.seat; rr(-21, -12, 20, 24, 6); c.fill(); // high-back seat
+    c.fillStyle = 'rgba(255,255,255,.1)'; rr(-19, -9, 7, 18, 3); c.fill();
+    c.fillStyle = '#2a2a2a'; rr(-15, -15, 13, 3, 1.5); c.fill(); rr(-15, 12, 13, 3, 1.5); c.fill(); // armrests
+  } else {
+  c.fillStyle = L.seat; rr(-16, -11, 15, 22, 5); c.fill(); // seat
+  c.fillStyle = 'rgba(255,255,255,.08)'; rr(-14, -9, 6, 18, 3); c.fill();
+  }
+  // ROPS bar
+  c.strokeStyle = '#141414'; c.lineWidth = 3; c.beginPath(); c.moveTo(-19, -19); c.lineTo(-19, 19); c.stroke();
+  // lap bars (lean with each wheel's command)
+  c.strokeStyle = '#e8e8e2'; c.lineWidth = 2.5; c.lineCap = 'round';
+  [[-1, m.wl], [1, m.wr]].forEach(([side, w]) => { const y = side * 12; c.beginPath(); c.moveTo(-4, y); c.lineTo(4 + w * 5, y); c.lineTo(4 + w * 5, y - side * 4); c.stroke(); });
+  if (md.canopy) {
+    c.fillStyle = 'rgba(0,0,0,.22)'; rr(-27, -21, 30, 46, 4); c.fill();
+    c.fillStyle = md.canopy; rr(-31, -24, 30, 46, 4); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1; for (let x = -27; x < -3; x += 6) { c.beginPath(); c.moveTo(x, -22); c.lineTo(x, 20); c.stroke(); }
+  }
+  c.restore();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function render() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (shake > 0) ctx.translate((Math.random() - .5) * 5, (Math.random() - .5) * 5);
+  ctx.drawImage(grass, 0, 0, W, H);
+  // shadows cast down-right by buildings and trees
+  ctx.fillStyle = 'rgba(0,0,0,.22)';
+  for (const o of Y.obs) if (o.t === 'house' || o.t === 'shed') { ctx.fillRect(o.x + o.w, o.y + 10, 10, o.h); ctx.fillRect(o.x + 10, o.y + o.h, o.w, 10); }
+  ctx.fillStyle = 'rgba(0,0,0,.16)';
+  for (const t of trees) { ctx.beginPath(); ctx.arc(t.o.x + 14, t.o.y + 14, t.o.r * .92, 0, 7); ctx.fill(); }
+  // missed-spot hints
+  const pct = cutCount / totalGrass;
+  if (pct >= .85 && (state === 'play' || state === 'done')) {
+    ctx.fillStyle = `rgba(242,193,78,${.35 + .3 * Math.sin(pulse * 5)})`;
+    for (let k = 0; k < N; k++) if (cells[k] === 1) ctx.fillRect((k % GW) * CELL + 2, (k / GW | 0) * CELL + 2, 4, 4);
+  }
+  drawCompost();
+  drawPlants();
+  drawPoop();
+  drawPower();
+  if (pulls(M)) {
+    const rr = (x, y, w, hh, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, hh, r) : ctx.rect(x, y, w, hh); };
+    ctx.save(); ctx.translate(mower.tx, mower.ty); ctx.rotate(mower.ta);
+    if (M.kind === 'sweep') drawSweeper(ctx, rr, 30 * mscale, DECK.y, hopper / HOPPER_CAP, M.look, towLen(), mower.dl + mower.dr); else drawTowDeck(ctx, rr, 30 * mscale, DECK.y, blades, M.look, towLen());
+    ctx.restore();
+  }
+  if (M.kind !== 'push') drawBagger(mower);
+  drawMower(ctx, mower, M, pulls(M) || M.kind === 'fork' || M.kind === 'barrow' ? 1 : mscale);
+  if (M.kind === 'push') drawBagger(mower);
+  drawBoostAura();
+  drawBooms();
+  for (const c of police) drawCop(c);
+  for (const p of parts) { ctx.globalAlpha = clamp(p.life / p.max * 1.4, 0, 1); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.sz, p.sz); }
+  ctx.globalAlpha = 1;
+  drawSteam();
+  // canopies go translucent when the mower drives underneath
+  for (const t of trees) {
+    const under = Math.hypot(mower.x - t.o.x, mower.y - t.o.y) < t.o.r + 20;
+    ctx.globalAlpha = under ? .32 : .82;
+    for (const b of t.blobs) { ctx.fillStyle = `hsl(${b.h} 36% ${b.l}%)`; ctx.beginPath(); ctx.arc(t.o.x + b.x, t.o.y + b.y, b.r, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,255,220,.08)'; ctx.beginPath(); ctx.arc(t.o.x - t.o.r * .25, t.o.y - t.o.r * .25, t.o.r * .45, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- loop ----------
+let last = performance.now(), hudT = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  pollPad();
+  if (state !== 'paused') update(dt);
+  render();
+  hudT -= dt; if (hudT <= 0) { updateHud(); hudT = .1; }
+  requestAnimationFrame(frame);
+}
+document.querySelectorAll('[data-blades]').forEach(b => b.addEventListener('click', () => setBlades(+b.dataset.blades, true)));
+let savedBlades = 3; try { savedBlades = +localStorage.getItem('zt-blades') || 3; } catch (e) {}
+setBlades(clamp(savedBlades, 1, 10), false);
+document.getElementById('policeBtn').addEventListener('click', () => { setPolice(!policeOn); flash(policeOn ? 'Police are on duty' : 'Police are off'); });
+let savedPolice = null; try { savedPolice = localStorage.getItem('zt-police'); } catch (e) {}
+setPolice(savedPolice === '1');
+buildGarage();
+buildShelf();
+const stageEl = document.querySelector('.stage'), fsBtn = document.getElementById('fsBtn');
+function isFull() { return document.fullscreenElement === stageEl || stageEl.classList.contains('full'); }
+function syncFull() { fsBtn.textContent = isFull() ? 'Exit fullscreen' : 'Fullscreen'; }
+function toggleFull() {
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  if (stageEl.classList.contains('full')) { stageEl.classList.remove('full'); syncFull(); return; }
+  // real fullscreen where the browser allows it; otherwise fill the window with just the lawn
+  const fallback = () => { stageEl.classList.add('full'); syncFull(); };
+  try { const p = stageEl.requestFullscreen && stageEl.requestFullscreen(); if (p && p.catch) p.catch(fallback); else if (!p) fallback(); } catch (e) { fallback(); }
+}
+fsBtn.addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', syncFull);
+let savedModel = 0; try { savedModel = Math.max(0, MODELS.findIndex(md => md.name === localStorage.getItem('zt-model-name'))); } catch (e) {}
+setModel(clamp(savedModel, 0, MODELS.length - 1), false);
+document.querySelectorAll('[data-attach]').forEach(b => b.addEventListener('click', () => setAttach(b.dataset.attach, true)));
+let savedAttach = 'side'; try { savedAttach = localStorage.getItem('zt-attach') || 'side'; } catch (e) {}
+setAttach(ATTACH.some(a => a.id === savedAttach) ? savedAttach : 'side', false);
+loadYard(0); showTitle(); requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

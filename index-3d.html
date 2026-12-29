@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>1 Blade or 2 Blades or 3 Blades, now in 3D</title>
+<meta name="claude:search" content="A 3D lawn mowing game with 20 yards and 13 machines: zero-turn mowers, a push mower, tractors, a lawn sweeper, a pitchfork and a wheelbarrow. Cut 95% of the tall grass, leave stripes and keep out of the flower beds. Has chase and overhead cameras. Also called a mower simulator or lawn game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Barlow:wght@400;600&display=swap">
+<style>
+/* Layout: one column — title + live gauges, the yard in a fence frame, then the lap-bar pad and controls legend. Single committed look: dusk-green shed paint with mower-red decals. */
+:root{
+  --ground:#1c251f; --panel:#26322b; --line:#3c4c41; --ink:#eef1e4; --muted:#a8b4a4;
+  --accent:#d8432c; --accent-ink:#fff6ef; --gold:#f2c14e; --fence:#8a6a45; --fence-dark:#5e472d;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{background:var(--ground);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 28px}
+.wrap{max-width:972px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 28px}
+h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clamp(24px,3.6vw,38px);line-height:1;max-width:22ch;margin:0;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+.hud{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-end}
+.stat{display:flex;flex-direction:column;gap:3px;min-width:58px}
+.stat b{font-family:var(--f-display);font-weight:700;font-size:27px;line-height:1;font-variant-numeric:tabular-nums}
+.stat small{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font-family:var(--f-display);font-weight:700;font-size:18px;line-height:1;width:30px;height:30px;padding:0;border:0;border-left:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.seg-text button{width:auto;padding:0 9px;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.boost{color:var(--gold);letter-spacing:0;font-weight:600}
+.blades small span{letter-spacing:0;text-transform:none}
+.progress{display:flex;flex-direction:column;gap:6px}
+.track{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#6fae4a,#9ccf5f);border-radius:4px}
+.goal{position:absolute;top:-2px;bottom:-2px;left:95%;width:2px;background:var(--gold)}
+.progress-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage{position:relative;border:7px solid var(--fence);outline:2px solid var(--fence-dark);border-radius:3px;background:#3d5a2e;line-height:0}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;max-width:100%;touch-action:none}
+.msg{position:absolute;left:10px;top:10px;line-height:1.2;font-family:var(--f-display);font-weight:700;font-size:18px;letter-spacing:.03em;color:var(--accent-ink);background:rgba(20,26,22,.78);padding:5px 10px;border-radius:4px;opacity:0;transition:opacity .25s;pointer-events:none;text-transform:uppercase}
+.msg.show{opacity:1}
+.fs-btn{position:absolute;right:10px;top:10px;z-index:3;line-height:1;font-family:var(--f-display);font-weight:700;font-size:14px;letter-spacing:.05em;text-transform:uppercase;padding:7px 11px;border-radius:4px;border:1px solid rgba(255,255,255,.25);background:rgba(20,26,22,.72);color:var(--accent-ink);cursor:pointer}
+.stage:fullscreen,.stage.full{display:flex;align-items:center;justify-content:center;background:#141a16;border:0;outline:0;border-radius:0;width:100%;height:100%}
+.stage.full{position:fixed;inset:0;z-index:100}
+body:has(.stage.full){overflow:hidden}
+.stage:fullscreen canvas,.stage.full canvas{width:min(100vw,150vh);max-height:100vh}
+.stage:fullscreen .fs-btn,.stage.full .fs-btn{top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(16,22,18,.7);padding:14px;overflow-y:auto;line-height:1.45}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.card h2{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:30px;line-height:1;margin:0;text-transform:uppercase;text-wrap:balance}
+.card p{margin:0;color:var(--muted)}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.yards{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.yard-btn{display:flex;flex-direction:column;align-items:center;gap:0;font:inherit;color:var(--ink);background:var(--ground);border:1px solid var(--line);border-radius:5px;padding:4px 0 3px;cursor:pointer;min-width:0}
+.yard-btn b{font-family:var(--f-display);font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}
+.yard-btn small{font-size:9px;line-height:1.2;color:var(--muted);letter-spacing:-.5px}
+.yard-btn small.won{color:var(--gold)}
+.yard-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-family:var(--f-display);font-weight:700;font-size:19px;letter-spacing:.04em;text-transform:uppercase;padding:9px 18px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.stars{font-size:30px;letter-spacing:4px;color:var(--line);line-height:1}
+.stars .on{color:var(--gold)}
+.results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.controls{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:6px;user-select:none;-webkit-user-select:none}
+.pad button{font-size:26px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-bottom-width:4px;border-radius:10px;cursor:pointer;touch-action:none;display:grid;place-items:center;padding:0}
+.pad button.on{background:var(--accent);border-color:#9c2d1c;color:var(--accent-ink);transform:translateY(2px);border-bottom-width:2px}
+.pad .up{grid-column:2;grid-row:1}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.legend{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:14px;max-width:62ch}
+.legend p{margin:0}
+.legend kbd{font-family:var(--f-body);font-weight:600;font-size:12px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px}
+.legend strong{color:var(--ink);font-weight:600}
+.legend .btns{margin-top:4px}
+.legend .btn{font-size:15px;padding:6px 12px}
+.model-name{color:var(--ink);font-weight:600}
+.garage{display:flex;flex-direction:column;gap:12px;padding-top:8px;border-top:1px solid var(--line)}
+.garage-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.garage-head h2{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:28px;text-transform:uppercase;margin:0;line-height:1}
+.garage-head p{margin:0;color:var(--muted);font-size:14px}
+.seeds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:560px){.seed{font-size:11px;padding:5px 3px 6px}.seed canvas{width:40px;height:40px}}
+.seed{display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 6px 8px;cursor:pointer;min-width:0}
+.seed canvas{width:48px;height:48px;border-radius:6px}
+.seed[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.model{display:flex;flex-direction:column;gap:5px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;cursor:pointer;min-width:0}
+.model[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.model canvas{width:100%;height:auto;aspect-ratio:12/7;max-width:100%;background:#3d5a2e;border-radius:5px}
+.model b{font-family:var(--f-display);font-weight:700;font-size:18px;line-height:1.1}
+.model small{color:var(--muted);font-size:12px;line-height:1.3;min-height:2.6em}
+.bars{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 8px;font-size:11px;color:var(--muted)}
+.bars i{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--v),var(--line) var(--v))}
+.bars em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink)}
+@media (max-width:560px){
+  .card{padding:14px 16px;gap:9px}.card h2{font-size:24px}.card p{font-size:13px}
+  .yards{grid-template-columns:repeat(5,1fr)}.yard-btn b{font-size:15px}.btn{font-size:16px;padding:7px 14px}
+  .stat b{font-size:22px}.pad{grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,72px)}
+  .controls{justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.msg{transition:none}}
+/* 3D view */
+.stage:fullscreen canvas,.stage.full canvas{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+.view-btn{right:auto;left:10px}
+.stage:fullscreen .view-btn,.stage.full .view-btn{right:auto}
+.msg{top:52px}
+.tool-btn{top:auto;bottom:10px;font-size:18px;padding:11px 16px;background:var(--accent)}
+.stage:fullscreen .tool-btn,.stage.full .tool-btn{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.stage .pad{position:absolute;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:3;opacity:.82}
+@media (max-width:560px){canvas#yard{aspect-ratio:1}}
+</style></head><body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span>1</span> Blade or <span>2</span> Blades or <span>3</span> Blades, now in <span>3D</span></h1>
+      <p class="sub"><span id="yardName"></span> · <span class="model-name" id="modelName"></span></p>
+    </div>
+    <div class="hud">
+      <div class="stat progress" style="min-width:170px">
+        <small>Mowed</small>
+        <div class="track"><div class="fill" id="barFill"></div><div class="goal" title="Goal: 95%"></div></div>
+        <div class="progress-row"><span id="pct">0%</span><span>goal 95%</span></div>
+      </div>
+      <div class="stat"><small>Time</small><b id="time">0:00</b></div>
+      <div class="stat"><small>Speed <span class="boost" id="boost"></span></small><b id="mph">0.0</b></div>
+      <div class="stat"><small>Flowers lost</small><b id="flowers">0</b></div>
+      <div class="stat"><small>Police</small><b id="cops">0</b></div>
+      <div class="stat"><small>Hopper</small><b id="hopper">0/60</b></div>
+      <div class="stat"><small>Composted <span class="boost" id="mix"></span></small><b id="composted">0</b></div>
+      <div class="stat"><small>Compost</small><b id="compostState">Empty</b></div>
+      <div class="stat"><small>Wheelbarrow <span class="boost" id="planted"></span></small><b id="barrow">0/10</b></div>
+      <div class="stat"><small>Attachment</small><div class="seg seg-text" role="group" aria-label="Mower attachment"><button data-attach="side" aria-pressed="true">Discharge</button><button data-attach="bag" aria-pressed="false">Bagger</button><button data-attach="mulch" aria-pressed="false">Mulcher</button></div></div>
+      <div class="stat" id="bagStat" hidden><small>Bag</small><b id="bag">0%</b></div>
+      <div class="stat blades"><small>Blades <span id="deckIn">· 60 in</span></small><div class="seg" role="group" aria-label="Number of blades"><button data-blades="1" aria-pressed="false" aria-label="1 blade">1</button><button data-blades="2" aria-pressed="false" aria-label="2 blades">2</button><button data-blades="3" aria-pressed="true" aria-label="3 blades">3</button><button data-blades="4" aria-pressed="false" aria-label="4 blades">4</button><button data-blades="5" aria-pressed="false" aria-label="5 blades">5</button><button data-blades="6" aria-pressed="false" aria-label="6 blades">6</button><button data-blades="7" aria-pressed="false" aria-label="7 blades">7</button><button data-blades="8" aria-pressed="false" aria-label="8 blades">8</button><button data-blades="9" aria-pressed="false" aria-label="9 blades">9</button><button data-blades="10" aria-pressed="false" aria-label="10 blades">10</button></div></div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <canvas id="yard" width="960" height="640" aria-label="3D view of the yard and mower"></canvas>
+    <div class="msg" id="msg"></div>
+    <button class="fs-btn view-btn" id="viewBtn"></button>
+    <button class="fs-btn tool-btn" id="toolBtn" hidden>Use tool</button>
+    <button class="fs-btn" id="fsBtn" aria-label="Show only the lawn, full screen">Fullscreen</button>
+    <div class="overlay" id="overlay">
+      <div class="card" id="card"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="pad" aria-label="Lap bar controls">
+      <button class="up" data-dir="up" aria-label="Forward">▲</button>
+      <button class="left" data-dir="left" aria-label="Spin left">◀</button>
+      <button class="down" data-dir="down" aria-label="Reverse">▼</button>
+      <button class="right" data-dir="right" aria-label="Spin right">▶</button>
+    </div>
+    <div class="legend">
+      <p><strong>Xbox controller:</strong> left stick or D-pad drives, <kbd>RT</kbd> gas, <kbd>LT</kbd> reverse. <kbd>A</kbd> start, confirm or flip compost · <kbd>B</kbd> attachment · <kbd>X</kbd> next mower · press a stick in to change the view · <kbd>Y</kbd> fullscreen · <kbd>LB</kbd> <kbd>RB</kbd> fewer or more blades · <kbd>Menu</kbd> pause · <kbd>View</kbd> sound. On the yard picker, D-pad left and right changes the yard.</p>
+      <p><kbd>↑</kbd> drive forward &nbsp; <kbd>↓</kbd> back up &nbsp; <kbd>←</kbd> <kbd>→</kbd> spin in place. <kbd>W A S D</kbd> work too. Press <kbd>1</kbd>–<kbd>9</kbd> (<kbd>0</kbd> for 10) or use the Blades buttons to change blades at any time. Press <kbd>F</kbd> or the Fullscreen button on the lawn to show just the yard.</p>
+      <p>Press <kbd>C</kbd> or the button on the lawn to switch between the <strong>chase view</strong> and the <strong>overhead view</strong>.</p>
+      <p><strong>More blades means a bigger mower</strong> with a wider deck that cuts more grass in one pass, from a 36-inch deck with 1 blade up to a giant 144-inch deck with 10. A big mower won't fit through tight gaps, so switch down to trim around obstacles.</p>
+      <p><strong>Pick a mower in the garage below</strong> or press <kbd>M</kbd> to switch to the next one. Each model has its own top speed, turning and pickup. Both tractors steer like a car: hold <kbd>↑</kbd> and press <kbd>←</kbd> or <kbd>→</kbd> to turn.</p>
+      <p>Each arrow works one of the two lap bars, the way a real zero-turn steers. Hold <kbd>↑</kbd> with <kbd>←</kbd> or <kbd>→</kbd> to pivot around one wheel for a tight turnaround at the end of a row.</p>
+      <p><strong>Every yard hides a speed boost under the tall grass.</strong> Mow over its spot to uncover the lightning bolt, then drive over it to go twice as fast for 20 seconds.</p>
+      <p><strong>Pick an attachment</strong> at the top or press <kbd>B</kbd>. <strong>Discharge</strong> throws clippings onto the lawn. The <strong>Bagger</strong> catches them, but when the bag is full the deck clogs and stops cutting, so drive to the compost bin to empty it. The <strong>Mulcher</strong> chops clippings so fine nothing is thrown or collected.</p>
+      <p><strong>Watch for piles of horse poop.</strong> If the blades hit one it explodes and splatters across the lawn, and the mess stays there. To clean up, switch to the <strong>Tidy-Up Sweeper</strong> in the garage, sweep the mess into its hopper (it holds 60 scoops), and drive to the <strong>compost bin</strong> to dump it. The sweeper picks up whole piles too, without exploding them.</p>
+      <p><strong>Garden:</strong> when the compost is finished, pick the <strong>Wheelbarrow</strong>, press <kbd>Space</kbd> (or <strong>Use tool</strong>) at the bin to load it, then wheel it anywhere on the lawn and press <kbd>Space</kbd> to spread compost and plant whatever is picked on the seed shelf. Each plant takes 2 scoops and grows over 20 seconds. Keep the blades away from your garden.</p>
+      <p><strong>Hot compost:</strong> once the bin has both <strong>greens</strong> (grass clippings from the bagger) and <strong>browns</strong> (horse poop from the sweeper) it starts to steam. Pick the <strong>Pitchfork</strong> in the garage, walk to the bin and press <kbd>Space</kbd> or <strong>Use tool</strong>. Three flips while it's steaming makes finished compost.</p>
+      <p><strong>Mow 95% of the tall grass.</strong> Keep the deck out of the flower beds. Mowing back and forth leaves light and dark stripes.</p>
+      <p><strong>Every 20% of a yard's flowers you cut sends another police car after you.</strong> If one catches you, the yard starts over. Police are off until you turn them on with the <strong>Police</strong> button.</p>
+      <div class="btns">
+        <button class="btn ghost" id="soundBtn" aria-pressed="false">Sound: off</button>
+        <button class="btn ghost" id="pauseBtn">Pause</button>
+        <button class="btn ghost" id="flipBtn">Use tool</button>
+        <button class="btn ghost" id="policeBtn" aria-pressed="false">Police: off</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="garage" aria-labelledby="shelfTitle">
+    <div class="garage-head"><h2 id="shelfTitle">Seed shelf</h2><p>Pick what to plant, or press <kbd>N</kbd>. Plant it with the wheelbarrow.</p></div>
+    <div class="seeds" id="shelf"></div>
+  </section>
+
+  <section class="garage" aria-labelledby="garageTitle">
+    <div class="garage-head"><h2 id="garageTitle">Garage</h2><p>Ten mowers, a sweeper, a pitchfork and a wheelbarrow. Switch any time, even mid-yard. Blade count sets the deck size on every model.</p></div>
+    <div class="models" id="models"></div>
+  </section>
+</div>
+
+<script type="module">
+let THREE;
+try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
+catch (e) { document.getElementById('card').innerHTML = '<h2>3D could not load</h2><p>The game needs an internet connection the first time. Check it and reload the page.</p>'; }
+if (THREE) try { (() => {
+const W = 960, H = 640, CELL = 8, GW = W / CELL, GH = H / CELL, N = GW * GH;
+const GOAL = 0.95, RS = 2;              // RS: grass layer resolution scale
+const TRACK = 46; // wheel track width; speed and steering come from the mower model
+// Mower size follows the blade count: deck half-width 12 + 6 per blade (1 blade = 36-inch deck, 3 = 60-inch, 5 = 84-inch).
+let blades = 3, mscale = 1;
+let COL_R = 27, COL_OFF = [-9, 9];       // two collision circles along the mower (scaled)
+const DECK = { x0: -8, x1: 22, y: 30 };  // mid-mount deck in local coords (scaled)
+function setBlades(n, announce) {
+  blades = n; const half = 12 + 6 * n; mscale = half / 30;
+  COL_R = 27 * mscale; COL_OFF = [-9 * mscale, 9 * mscale];
+  DECK.x0 = -8 * mscale; DECK.x1 = 22 * mscale; DECK.y = half;
+  document.querySelectorAll('[data-blades]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.blades === n)));
+  document.getElementById('deckIn').textContent = '· ' + half * 2 + ' in';
+  try { localStorage.setItem('zt3d-blades', String(n)); } catch (e) {}
+  if (typeof mower !== 'undefined' && mower) { collide(mower); resetTrailer(mower); }
+  if (announce) flash(n + (n > 1 ? ' blades · ' : ' blade · ') + half * 2 + '-inch deck');
+}
+const IN_PER_S_TO_MPH = 1 / 17.6;
+
+const P = Math.PI;
+const YARDS = [
+  { name: 'Maple Street front lawn', par: 120, start: { x: 450, y: 560, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 340, h: 170 },
+      { t: 'bed', x: 0, y: 170, w: 340, h: 28 },
+      { t: 'pave', x: 400, y: 0, w: 100, h: 604 },
+      { t: 'pave', x: 0, y: 604, w: 960, h: 36 },
+      { t: 'tree', x: 700, y: 190, r: 78, tr: 14 },
+      { t: 'tree', x: 190, y: 420, r: 64, tr: 12 },
+      { t: 'bedc', x: 640, y: 450, r: 34 },
+      { t: 'rock', x: 840, y: 520, r: 15 },
+    ] },
+  { name: 'Backyard with garden', par: 135, start: { x: 480, y: 168, a: P / 2 },
+    obs: [
+      { t: 'house', x: 300, y: 0, w: 360, h: 110 },
+      { t: 'pave', x: 360, y: 110, w: 240, h: 110 },
+      { t: 'bed', x: 60, y: 0, w: 200, h: 40 },
+      { t: 'bed', x: 780, y: 500, w: 180, h: 140 },
+      { t: 'shed', x: 0, y: 530, w: 120, h: 110 },
+      { t: 'tree', x: 170, y: 250, r: 70, tr: 14 },
+      { t: 'tree', x: 800, y: 240, r: 82, tr: 16 },
+      { t: 'tree', x: 480, y: 450, r: 60, tr: 12 },
+      { t: 'rock', x: 640, y: 340, r: 14 },
+      { t: 'rock', x: 300, y: 550, r: 12 },
+    ] },
+  { name: 'Lakeside lot', par: 150, start: { x: 145, y: 250, a: P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 280, h: 150 },
+      { t: 'pave', x: 110, y: 150, w: 70, h: 490 },
+      { t: 'bed', x: 340, y: 0, w: 240, h: 40 },
+      { t: 'pond', x: 700, y: 400, r: 110 },
+      { t: 'tree', x: 440, y: 180, r: 70, tr: 14 },
+      { t: 'tree', x: 650, y: 120, r: 58, tr: 12 },
+      { t: 'tree', x: 880, y: 120, r: 70, tr: 14 },
+      { t: 'tree', x: 310, y: 470, r: 80, tr: 16 },
+      { t: 'tree', x: 520, y: 560, r: 50, tr: 10 },
+      { t: 'rock', x: 820, y: 540, r: 16 },
+      { t: 'rock', x: 540, y: 270, r: 14 },
+      { t: 'bedc', x: 880, y: 290, r: 38 },
+    ] },
+  { name: 'Corner lot', par: 115, start: { x: 345, y: 540, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 300, h: 180 },
+      { t: 'bed', x: 0, y: 180, w: 300, h: 30 },
+      { t: 'pave', x: 300, y: 60, w: 90, h: 540 },
+      { t: 'pave', x: 0, y: 600, w: 960, h: 40 },
+      { t: 'pave', x: 920, y: 0, w: 40, h: 600 },
+      { t: 'tree', x: 620, y: 200, r: 74, tr: 14 },
+      { t: 'tree', x: 760, y: 460, r: 60, tr: 12 },
+      { t: 'rock', x: 150, y: 450, r: 14 },
+    ] },
+  { name: 'Apple orchard', par: 170, start: { x: 60, y: 580, a: 0 },
+    obs: [
+      { t: 'shed', x: 840, y: 0, w: 120, h: 90 },
+      ...[200, 400, 600, 800].flatMap(x => [160, 330, 500].map(y => ({ t: 'tree', x, y: y + (x === 800 && y === 160 ? 20 : 0), r: 58, tr: 12 }))),
+    ] },
+  { name: 'Pool house', par: 115, start: { x: 270, y: 300, a: P / 2 },
+    obs: [
+      { t: 'house', x: 280, y: 0, w: 400, h: 120 },
+      { t: 'pave', x: 220, y: 120, w: 520, h: 240 },
+      { t: 'pool', x: 330, y: 165, w: 300, h: 150 },
+      { t: 'bed', x: 0, y: 0, w: 160, h: 40 },
+      { t: 'tree', x: 120, y: 470, r: 70, tr: 14 },
+      { t: 'tree', x: 840, y: 470, r: 70, tr: 14 },
+      { t: 'rock', x: 480, y: 530, r: 14 },
+    ] },
+  { name: 'Cul-de-sac', par: 115, start: { x: 765, y: 520, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 320, y: 0, w: 320, h: 130 },
+      { t: 'bed', x: 0, y: 0, w: 200, h: 40 },
+      { t: 'pave', x: 0, y: 580, w: 960, h: 60 },
+      { t: 'pave', x: 720, y: 60, w: 90, h: 520 },
+      { t: 'bedc', x: 330, y: 350, r: 60 },
+      { t: 'tree', x: 130, y: 260, r: 64, tr: 12 },
+      { t: 'tree', x: 560, y: 460, r: 50, tr: 10 },
+      { t: 'tree', x: 890, y: 300, r: 56, tr: 12 },
+    ] },
+  { name: 'Rock garden', par: 155, start: { x: 140, y: 560, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 260, h: 140 },
+      { t: 'bedc', x: 120, y: 300, r: 40 },
+      ...[[420, 120, 18], [620, 90, 14], [820, 170, 20], [340, 320, 16], [560, 300, 22], [760, 360, 14],
+          [230, 480, 18], [460, 500, 14], [680, 540, 20], [870, 500, 16]].map(([x, y, r]) => ({ t: 'rock', x, y, r })),
+    ] },
+  { name: 'Chapel grounds', par: 130, start: { x: 480, y: 600, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 360, y: 170, w: 240, h: 290 },
+      { t: 'pave', x: 0, y: 295, w: 360, h: 50 },
+      { t: 'pave', x: 600, y: 295, w: 360, h: 50 },
+      { t: 'pave', x: 450, y: 460, w: 60, h: 180 },
+      { t: 'bedc', x: 360, y: 560, r: 32 },
+      { t: 'bedc', x: 600, y: 560, r: 32 },
+      { t: 'tree', x: 150, y: 140, r: 70, tr: 14 },
+      { t: 'tree', x: 810, y: 140, r: 70, tr: 14 },
+      { t: 'tree', x: 150, y: 500, r: 64, tr: 12 },
+      { t: 'tree', x: 810, y: 500, r: 64, tr: 12 },
+    ] },
+  { name: 'Town park', par: 125, start: { x: 480, y: 320, a: 0 },
+    obs: [
+      { t: 'pave', x: 0, y: 290, w: 960, h: 60 },
+      { t: 'pave', x: 450, y: 0, w: 60, h: 640 },
+      { t: 'pond', x: 220, y: 150, r: 80 },
+      { t: 'tree', x: 730, y: 140, r: 70, tr: 14 },
+      { t: 'tree', x: 230, y: 490, r: 70, tr: 14 },
+      { t: 'tree', x: 840, y: 520, r: 60, tr: 12 },
+      { t: 'bedc', x: 650, y: 480, r: 36 },
+      { t: 'rock', x: 360, y: 210, r: 14 },
+    ] },
+  { name: 'Farmhouse', par: 120, start: { x: 330, y: 600, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 260, h: 160 },
+      { t: 'shed', x: 640, y: 0, w: 320, h: 190 },
+      { t: 'pave', x: 290, y: 0, w: 80, h: 640 },
+      { t: 'bed', x: 60, y: 300, w: 190, h: 34 },
+      { t: 'bed', x: 60, y: 410, w: 190, h: 34 },
+      { t: 'bed', x: 60, y: 520, w: 190, h: 34 },
+      { t: 'tree', x: 520, y: 400, r: 70, tr: 14 },
+      { t: 'tree', x: 830, y: 450, r: 60, tr: 12 },
+      { t: 'rock', x: 470, y: 120, r: 15 },
+    ] },
+  { name: 'Ball field', par: 135, start: { x: 60, y: 30, a: 0 },
+    obs: [
+      { t: 'pave', x: 0, y: 0, w: 960, h: 40 },
+      { t: 'shed', x: 420, y: 40, w: 120, h: 60 },
+      { t: 'tree', x: 80, y: 570, r: 60, tr: 12 },
+      { t: 'tree', x: 880, y: 570, r: 60, tr: 12 },
+      { t: 'rock', x: 480, y: 600, r: 12 },
+    ] },
+  { name: 'Twin ponds', par: 130, start: { x: 480, y: 140, a: P / 2 },
+    obs: [
+      { t: 'house', x: 380, y: 0, w: 200, h: 90 },
+      { t: 'pond', x: 250, y: 330, r: 120 },
+      { t: 'pond', x: 710, y: 330, r: 120 },
+      { t: 'tree', x: 480, y: 520, r: 60, tr: 12 },
+      ...[[90, 80], [870, 80], [90, 570], [870, 570]].map(([x, y]) => ({ t: 'rock', x, y, r: 14 })),
+    ] },
+  { name: 'Vegetable rows', par: 125, start: { x: 60, y: 580, a: -P / 2 },
+    obs: [
+      ...[95, 225, 355, 485].map(y => ({ t: 'bed', x: 130, y, w: 700, h: 32 })),
+      { t: 'shed', x: 880, y: 0, w: 80, h: 70 },
+    ] },
+  { name: 'Duplex', par: 95, start: { x: 340, y: 560, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 300, h: 160 },
+      { t: 'house', x: 660, y: 0, w: 300, h: 160 },
+      { t: 'bed', x: 0, y: 160, w: 300, h: 26 },
+      { t: 'bed', x: 660, y: 160, w: 300, h: 26 },
+      { t: 'pave', x: 300, y: 0, w: 80, h: 600 },
+      { t: 'pave', x: 580, y: 0, w: 80, h: 600 },
+      { t: 'pave', x: 0, y: 600, w: 960, h: 40 },
+      { t: 'tree', x: 480, y: 270, r: 60, tr: 12 },
+      { t: 'tree', x: 150, y: 430, r: 66, tr: 12 },
+      { t: 'tree', x: 810, y: 430, r: 66, tr: 12 },
+    ] },
+  { name: 'Garden party', par: 145, start: { x: 60, y: 330, a: 0 },
+    obs: [
+      { t: 'shed', x: 880, y: 0, w: 80, h: 80 },
+      ...[[200, 160, 40], [480, 140, 46], [740, 190, 40], [320, 360, 44], [640, 380, 44], [180, 540, 36], [480, 550, 38], [800, 540, 36]]
+        .map(([x, y, r]) => ({ t: 'bedc', x, y, r })),
+    ] },
+  { name: 'Lake cabin', par: 115, start: { x: 130, y: 300, a: P / 2 },
+    obs: [
+      { t: 'house', x: 0, y: 0, w: 240, h: 140 },
+      { t: 'pave', x: 100, y: 140, w: 60, h: 500 },
+      { t: 'pond', x: 610, y: 370, r: 170 },
+      { t: 'tree', x: 350, y: 140, r: 64, tr: 12 },
+      { t: 'tree', x: 870, y: 110, r: 60, tr: 12 },
+      { t: 'tree', x: 300, y: 520, r: 60, tr: 12 },
+      { t: 'rock', x: 880, y: 560, r: 14 },
+    ] },
+  { name: 'Fountain court', par: 135, start: { x: 480, y: 598, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 330, y: 0, w: 300, h: 70 },
+      { t: 'bed', x: 0, y: 0, w: 140, h: 40 },
+      { t: 'bed', x: 820, y: 0, w: 140, h: 40 },
+      { t: 'pave', x: 0, y: 575, w: 960, h: 65 },
+      { t: 'pond', x: 480, y: 310, r: 60 },
+      { t: 'bedc', x: 480, y: 460, r: 30 },
+      { t: 'bedc', x: 310, y: 310, r: 30 },
+      { t: 'bedc', x: 650, y: 310, r: 30 },
+      { t: 'tree', x: 130, y: 250, r: 70, tr: 14 },
+      { t: 'tree', x: 830, y: 250, r: 70, tr: 14 },
+      { t: 'tree', x: 130, y: 470, r: 50, tr: 10 },
+      { t: 'tree', x: 830, y: 470, r: 50, tr: 10 },
+    ] },
+  { name: 'Old oak hollow', par: 145, start: { x: 60, y: 330, a: 0 },
+    obs: [
+      { t: 'shed', x: 860, y: 0, w: 100, h: 100 },
+      { t: 'tree', x: 210, y: 170, r: 110, tr: 26 },
+      { t: 'tree', x: 560, y: 150, r: 100, tr: 24 },
+      { t: 'tree', x: 820, y: 340, r: 110, tr: 26 },
+      { t: 'tree', x: 340, y: 450, r: 100, tr: 24 },
+      { t: 'tree', x: 650, y: 540, r: 80, tr: 18 },
+      { t: 'rock', x: 480, y: 320, r: 16 },
+      { t: 'rock', x: 100, y: 560, r: 14 },
+    ] },
+  { name: 'Grand estate', par: 120, start: { x: 480, y: 600, a: -P / 2 },
+    obs: [
+      { t: 'house', x: 300, y: 0, w: 360, h: 140 },
+      { t: 'bed', x: 300, y: 140, w: 140, h: 28 },
+      { t: 'bed', x: 520, y: 140, w: 140, h: 28 },
+      { t: 'pave', x: 440, y: 140, w: 80, h: 500 },
+      { t: 'pave', x: 680, y: 190, w: 240, h: 180 },
+      { t: 'pool', x: 715, y: 220, w: 170, h: 120 },
+      { t: 'pond', x: 190, y: 420, r: 90 },
+      { t: 'shed', x: 0, y: 560, w: 100, h: 80 },
+      { t: 'tree', x: 120, y: 140, r: 70, tr: 14 },
+      { t: 'tree', x: 320, y: 300, r: 56, tr: 12 },
+      { t: 'tree', x: 810, y: 510, r: 70, tr: 14 },
+      { t: 'tree', x: 620, y: 470, r: 50, tr: 10 },
+      { t: 'rock', x: 340, y: 560, r: 14 },
+      { t: 'bedc', x: 880, y: 70, r: 34 },
+    ] },
+];
+
+// ---------- mower models ----------
+// v: top speed in px/s (1px = 1 inch), turn: how hard the lap bars split for spins, acc: how fast the wheels respond.
+const MODELS = [
+  { name: 'Bluebird Glide', tag: 'Smooth and easy to steer.', v: 145, turn: .62, acc: 6,
+    look: { body: '#2f6fd0', frame: '#183c75', hood: '#2558a8', seat: '#20242b', deck: '#e9ecef', deckIn: '#cfd5db', tire: '#16181c', accent: '#ffffff' },
+    stripes: true, snd: { type: 'sawtooth', base: 44, span: 30, vol: .9 } },
+  { name: 'Sprig Stand-On', tag: 'You ride standing up. Spins on a dime.', v: 135, turn: .78, acc: 7.5,
+    look: { body: '#7bbf3a', frame: '#3d6420', hood: '#5d9a2a', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3a3d3b', tire: '#151515', accent: '#e9f5d8' },
+    stand: true, snd: { type: 'sawtooth', base: 46, span: 36, vol: .9 } },
+  { name: 'Bulldog HD', tag: 'Heavy duty, big tires, slow to get going.', v: 140, turn: .45, acc: 4,
+    look: { body: '#5f6770', frame: '#30353b', hood: '#474d54', seat: '#1a1a1a', deck: '#25282b', deckIn: '#33373b', tire: '#0f0f0f', accent: '#f08a24' },
+    bigTires: true, stripes: true, snd: { type: 'sawtooth', base: 32, span: 26, vol: 1.2 } },
+  { name: 'Midnight Mamba', tag: 'The fastest mower. Hard to keep straight.', v: 205, turn: .5, acc: 4.5,
+    look: { body: '#1c1b22', frame: '#0b0a0e', hood: '#2a2733', seat: '#111', deck: '#141318', deckIn: '#201f26', tire: '#08080a', accent: '#9b5cf0' },
+    stripes: true, lights: true, snd: { type: 'sawtooth', base: 52, span: 50, vol: 1.2 } },
+  { name: 'Mint Volt', tag: 'Electric. Instant pickup and a quiet hum.', v: 155, turn: .6, acc: 9,
+    look: { body: '#9fe0c6', frame: '#3f8a70', hood: '#f3f7f5', seat: '#2a3431', deck: '#e8efec', deckIn: '#cdd9d4', tire: '#1a1f1d', accent: '#1f7a5c' },
+    bolt: true, lights: true, snd: { type: 'sine', base: 170, span: 150, vol: .55 } },
+  { name: 'Ranch Baron', tag: 'Big tires, work lights and plenty of speed.', v: 170, turn: .55, acc: 5,
+    look: { body: '#2f5a32', frame: '#16301a', hood: '#244a28', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3c3f3d', tire: '#121212', accent: '#e2b23a' },
+    bigTires: true, lights: true, stripes: true, snd: { type: 'sawtooth', base: 38, span: 38, vol: 1.1 } },
+  { name: 'Trusty Push Mower', kind: 'push', tag: 'Walk behind it. Very slow, but turns anywhere.', v: 62, turn: .9, acc: 8,
+    look: { body: '#c8372d', frame: '#7a1f18', hood: '#2a2a2a', seat: '#1d1d1d', deck: '#c8372d', deckIn: '#a52c23', tire: '#151515', accent: '#e8e8e2' },
+    snd: { type: 'sawtooth', base: 70, span: 20, vol: .8 } },
+  { name: 'Homestead Tractor', kind: 'tractor', tag: 'Steers like a car. No spinning in place.', v: 160, turn: .62, acc: 3.5,
+    look: { body: '#2f8a3a', frame: '#1a5222', hood: '#2f8a3a', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3c3f3d', tire: '#151515', accent: '#f2c230' },
+    snd: { type: 'sawtooth', base: 34, span: 30, vol: 1.1 } },
+  { name: 'Prairie Tow-Behind', kind: 'tow', tag: 'A tractor pulling a wide deck. Watch it swing wide on turns.', v: 145, turn: .6, acc: 3.2,
+    look: { body: '#c9a227', frame: '#5c4a12', hood: '#c9a227', seat: '#1d1d1d', deck: '#2f3336', deckIn: '#454a4e', tire: '#151515', accent: '#1d1d1d' },
+    snd: { type: 'sawtooth', base: 33, span: 30, vol: 1.15 } },
+  { name: 'Tidy-Up Sweeper', kind: 'sweep', tag: 'Pulls a lawn sweeper that picks up horse poop. Does not cut grass.', v: 140, turn: .6, acc: 3.5,
+    look: { body: '#2c6fb7', frame: '#163a63', hood: '#2c6fb7', seat: '#1d1d1d', deck: '#2f3336', deckIn: '#454a4e', tire: '#151515', accent: '#f1efe6' },
+    snd: { type: 'sawtooth', base: 35, span: 28, vol: 1.1 } },
+  { name: 'Pitchfork', kind: 'fork', tag: 'Go on foot and flip the compost. Press Space or Flip compost at the bin.', v: 75, turn: .9, acc: 9,
+    look: { body: '#3a6fb0', frame: '#24456e', hood: '#3a6fb0', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3c3f3d', tire: '#151515', accent: '#d9b45a' },
+    snd: { type: 'sine', base: 0, span: 0, vol: 0 } },
+  { name: 'Fieldline Z54', tag: 'Classic green and yellow residential zero-turn: yellow rims, fenders and a high-back seat.', v: 125, turn: .58, acc: 5.5,
+    look: { body: '#3a7d2c', frame: '#22501a', hood: '#2f6a24', seat: '#151515', deck: '#2f6a24', deckIn: '#3a7d2c', tire: '#141414', accent: '#f4cf1c' },
+    rims: '#f4cf1c', fenders: true, highSeat: true, trim: true, snd: { type: 'sawtooth', base: 41, span: 32, vol: 1 } },
+  { name: 'Wheelbarrow', kind: 'barrow', tag: 'Load finished compost at the bin, then plant from the seed shelf. Press Space or Use tool.', v: 70, turn: .85, acc: 8,
+    look: { body: '#b5482f', frame: '#6e2a1b', hood: '#b5482f', seat: '#1d1d1d', deck: '#2b2d2c', deckIn: '#3c3f3d', tire: '#151515', accent: '#e7d7a8' },
+    snd: { type: 'sine', base: 0, span: 0, vol: 0 } },
+];
+let M = MODELS[0], modelIdx = 0;
+function setModel(i, announce) {
+  modelIdx = (i + MODELS.length) % MODELS.length; M = MODELS[modelIdx];
+  document.querySelectorAll('[data-model]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.model === modelIdx)));
+  document.getElementById('modelName').textContent = M.name;
+  try { localStorage.setItem('zt3d-model-name', M.name); } catch (e) {}
+  if (typeof engOsc !== 'undefined' && engOsc) engOsc.type = M.snd.type;
+  if (typeof mower !== 'undefined' && mower) resetTrailer(mower);
+  if (announce) flash(M.name);
+}
+const MPH = v => (v / 17.6).toFixed(1);
+
+// ---------- helpers ----------
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function mulberry32(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+const $ = id => document.getElementById(id);
+
+// ---------- canvases ----------
+const cv = $('yard');
+const grass = document.createElement('canvas'); grass.width = W * RS; grass.height = H * RS;
+const g = grass.getContext('2d'); g.scale(RS, RS);
+
+// ---------- level state ----------
+let Y, rng, cells = new Uint8Array(N), stripe = new Float32Array(N), jit = new Float32Array(N);
+let flowers = [], trees = [], totalGrass = 0, cutCount = 0;
+let police = [];
+let mower, parts = [], time = 0, flowersLost = 0, bumpCd = 0, shake = 0;
+let state = 'title', levelIdx = 0, freeMow = false, pulse = 0;
+
+function inRect(o, x, y) { return x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h; }
+function noGrass(x, y) {
+  for (const o of Y.obs) {
+    if (o.t === 'house' || o.t === 'shed' || o.t === 'pave' || o.t === 'bed' || o.t === 'pool') { if (inRect(o, x, y)) return true; }
+    else if (o.t === 'tree') { if (Math.hypot(x - o.x, y - o.y) < o.tr + 3) return true; }
+    else if (Math.hypot(x - o.x, y - o.y) < o.r) return true;
+  }
+  return false;
+}
+
+function loadYard(i) {
+  G = grassFor(i);
+  levelIdx = i; Y = YARDS[i]; rng = mulberry32(i * 977 + 13);
+  totalGrass = 0; cutCount = 0; flowersLost = 0; time = 0; parts = []; freeMow = false; police = []; boostT = 0;
+  for (let k = 0; k < N; k++) {
+    const cx = (k % GW + .5) * CELL, cy = ((k / GW | 0) + .5) * CELL;
+    cells[k] = noGrass(cx, cy) ? 0 : 1; jit[k] = rng() * 2 - 1; stripe[k] = 9;
+    if (cells[k]) totalGrass++;
+  }
+  seedWeeds(i);
+  placeCompost(i); placePower(i); placePoop(i); hopper = 0; composted = 0; hopperWarned = false; bag = 0; bagWarned = false; greens = 0; browns = 0; flips = 0; heat = 0; flipBoost = 0; compostDone = false; steam = []; plants = []; barrow = 0; compostStock = 0;
+  flowers = [];
+  for (const o of Y.obs) if (o.t === 'bed' || o.t === 'bedc') flowers.push(...plantBed(o));
+  trees = Y.obs.filter(o => o.t === 'tree').map(o => ({ o, blobs: Array.from({ length: 9 }, (_, b) => {
+    const a = rng() * Math.PI * 2, d = b === 0 ? 0 : o.r * (.3 + rng() * .32);
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: o.r * (b === 0 ? .7 : .42 + rng() * .2), h: 112 + rng() * 26, l: 19 + rng() * 10 };
+  }) }));
+  const s = Y.start; mower = { x: s.x, y: s.y, a: s.a, wl: 0, wr: 0, dl: 0, dr: 0, v: 0, w: 0, steer: 0 }; resetTrailer(mower);
+  showYard();
+  $('yardName').textContent = `Yard ${i + 1} · ${Y.name} · ${G.name}`;
+  updateHud();
+}
+// ---------- flowers ----------
+// Each species has a size (radius in inches, 1px = 1in), how common it is, and its colors. BLOOMS has the shapes.
+const SPECIES = [
+  { name: 'forget-me-not', r: [3.5, 4.5], weight: 12, colors: ['#6fa8ff', '#8ab8ff', '#a4c6ff'] },
+  { name: 'daisy', r: [4.5, 5.5], weight: 14, colors: ['#f7f4ea'] },
+  { name: 'pansy', r: [4.5, 5.5], weight: 9, colors: ['#6b3fa0', '#2f3f9e', '#a8326e'] },
+  { name: 'marigold', r: [5, 6], weight: 10, colors: ['#ff9f1c', '#ffbf1f', '#e86a12'] },
+  { name: 'tulip', r: [5, 6], weight: 10, colors: ['#e0303a', '#ff6fa3', '#ffd23c', '#8e3fbf', '#ff7a2f'] },
+  { name: 'poppy', r: [5.5, 6.5], weight: 8, colors: ['#e3262e', '#ff5a36', '#f7f0e6'] },
+  { name: 'rose', r: [5.5, 6.5], weight: 9, colors: ['#c8102e', '#e8577a', '#f6c1cc', '#fff1e0'] },
+  { name: 'lavender', r: [5, 6.5], weight: 9, colors: ['#9b7fd6', '#8a6cc9', '#b49ae3'] },
+  { name: 'sunflower', r: [8.5, 10], weight: 4, colors: ['#ffc928', '#ffb21a'] },
+  { name: 'hydrangea', r: [8, 9.5], weight: 4, colors: ['#7ea6e8', '#d68fd0', '#a58be0', '#f2a6c8'] },
+];
+const SPECIES_TOTAL = SPECIES.reduce((t, sp) => t + sp.weight, 0);
+function pickSpecies() { let w = rng() * SPECIES_TOTAL; for (const sp of SPECIES) { if ((w -= sp.weight) < 0) return sp; } return SPECIES[0]; }
+function mkFlower(x, y, bed, sp) {
+  return { x, y, bed, sp, r: sp.r[0] + rng() * (sp.r[1] - sp.r[0]), c: sp.colors[(rng() * sp.colors.length) | 0], rot: rng() * 6.283, seed: (rng() * 1e9) | 0, alive: true };
+}
+function plantBed(o) {
+  // scatter flowers of mixed sizes; each keeps clear of its neighbors and at least 8in from the bed's edge
+  const mine = [], tries = o.t === 'bed' ? o.w * o.h / 5 : Math.PI * o.r * o.r / 5;
+  for (let i = 0; i < tries; i++) {
+    const f = mkFlower(0, 0, o, pickSpecies()), inset = Math.max(8, f.r + 1);
+    if (o.t === 'bed') { if (o.w < inset * 2 || o.h < inset * 2) continue; f.x = o.x + inset + rng() * (o.w - inset * 2); f.y = o.y + inset + rng() * (o.h - inset * 2); }
+    else { if (o.r < inset) continue; const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * (o.r - inset); f.x = o.x + Math.cos(a) * d; f.y = o.y + Math.sin(a) * d; }
+    const x = f.x, y = f.y;
+    if (mine.every(q => Math.hypot(q.x - x, q.y - y) > (q.r + f.r) * .72 + 1)) mine.push(f);
+  }
+  return mine;
+}
+
+
+// ---------- static painting ----------
+// ---------- grass types ----------
+// Each yard has its own turf: base color, blade shape (fine and dense vs coarse and wide),
+// mowed color, and for weedy lawns a scatter of dandelions, seed puffs, clover and plantain.
+const GRASS = [
+  { name: 'Kentucky bluegrass', note: 'fine, dense and blue-green',
+    tall: [142, 30, 22], blades: 4, width: .9, len: 4, light: [134, 34, 35], mid: [140, 30, 27], dark: [152, 30, 13], cut: [130, 30, 38] },
+  { name: 'Tall fescue', note: 'coarse, wide blades that grow in clumps',
+    tall: [104, 38, 19], blades: 2, width: 2.1, len: 6.5, light: [96, 40, 31], mid: [102, 38, 24], dark: [112, 40, 11], cut: [100, 36, 34], clumpy: true },
+  { name: 'Weedy lawn', note: 'full of dandelions, seed puffs, clover and plantain',
+    tall: [100, 36, 22], blades: 3, width: 1.1, len: 4.5, light: [86, 44, 33], mid: [98, 40, 27], dark: [116, 38, 15], cut: [94, 36, 37],
+    weeds: { dandelion: .028, puff: .008, plantain: .01, cloverPatches: 22 } },
+  { name: 'Perennial ryegrass', note: 'bright, glossy green',
+    tall: [98, 48, 24], blades: 3, width: 1.1, len: 5, light: [86, 56, 39], mid: [94, 50, 30], dark: [108, 46, 15], cut: [94, 46, 40] },
+  { name: 'Bermuda grass', note: 'low, fine and yellow-green',
+    tall: [80, 38, 26], blades: 4, width: .8, len: 3, light: [72, 46, 41], mid: [78, 40, 32], dark: [92, 38, 17], cut: [78, 38, 43] },
+  { name: 'Zoysia grass', note: 'thick, carpet-like turf',
+    tall: [116, 34, 21], blades: 5, width: .8, len: 3, light: [108, 36, 33], mid: [114, 34, 26], dark: [124, 34, 13], cut: [110, 32, 35] },
+  { name: 'St. Augustine grass', note: 'broad, flat, blue-green blades',
+    tall: [126, 32, 18], blades: 2, width: 2.6, len: 5, light: [120, 34, 29], mid: [124, 32, 22], dark: [134, 34, 10], cut: [122, 30, 32] },
+  { name: 'Clover and dandelion lawn', note: 'a little bluegrass, a lot of weeds',
+    tall: [128, 30, 22], blades: 3, width: 1, len: 4, light: [120, 34, 34], mid: [126, 30, 27], dark: [140, 30, 14], cut: [122, 30, 37],
+    weeds: { dandelion: .02, puff: .012, plantain: .004, cloverPatches: 40 } },
+];
+let G = GRASS[0], weed = new Uint8Array(N); // weed per cell: 0 none, 1 dandelion, 2 seed puff, 3 clover, 4 plantain
+function grassFor(i) { return GRASS[i % GRASS.length]; }
+function seedWeeds(i) {
+  weed.fill(0);
+  const w = G.weeds; if (!w) return;
+  const R = mulberry32(i * 613 + 5);
+  for (let p = 0; p < w.cloverPatches; p++) {
+    const cx = R() * GW, cy = R() * GH, r = 1.5 + R() * 3.5;
+    for (let gy = Math.floor(cy - r); gy <= cy + r; gy++) for (let gx = Math.floor(cx - r); gx <= cx + r; gx++) {
+      if (gx < 0 || gy < 0 || gx >= GW || gy >= GH) continue;
+      const k = gy * GW + gx; if (cells[k] && Math.hypot(gx - cx, gy - cy) <= r && R() < .8) weed[k] = 3;
+    }
+  }
+  for (let k = 0; k < N; k++) {
+    if (!cells[k] || weed[k]) continue;
+    const r = R();
+    if (r < w.dandelion) weed[k] = 1; else if (r < w.dandelion + w.puff) weed[k] = 2; else if (r < w.dandelion + w.puff + w.plantain) weed[k] = 4;
+  }
+}
+function mulch(shapeFn, bbox) {
+  g.save(); shapeFn(); g.clip();
+  g.fillStyle = '#5a3a25'; g.fillRect(bbox.x, bbox.y, bbox.w, bbox.h);
+  const n = (bbox.w * bbox.h) / 30;
+  for (let i = 0; i < n; i++) { g.fillStyle = rng() < .5 ? '#6e4a30' : '#432a1a'; g.fillRect(bbox.x + rng() * bbox.w, bbox.y + rng() * bbox.h, 2, 1.2); }
+  g.restore();
+}
+function bedShape(o) { return () => { g.beginPath(); if (o.t === 'bed') g.rect(o.x, o.y, o.w, o.h); else g.arc(o.x, o.y, o.r, 0, Math.PI * 2); }; }
+function paintStatic() {
+  g.fillStyle = '#4a3a2a'; g.fillRect(0, 0, W, H);
+  for (const o of Y.obs) {
+    if (o.t === 'pave') {
+      g.fillStyle = '#b8b3a6'; g.fillRect(o.x, o.y, o.w, o.h);
+      g.strokeStyle = '#9b968a'; g.lineWidth = 1;
+      const step = 72;
+      if (o.h > o.w) for (let y = o.y + step; y < o.y + o.h; y += step) { g.beginPath(); g.moveTo(o.x, y); g.lineTo(o.x + o.w, y); g.stroke(); }
+      else for (let x = o.x + step; x < o.x + o.w; x += step) { g.beginPath(); g.moveTo(x, o.y); g.lineTo(x, o.y + o.h); g.stroke(); }
+      for (let i = 0; i < o.w * o.h / 90; i++) { g.fillStyle = rng() < .5 ? '#c4bfb2' : '#a9a497'; g.fillRect(o.x + rng() * o.w, o.y + rng() * o.h, 1.5, 1.5); }
+      g.strokeStyle = '#8f8a7e'; g.strokeRect(o.x + .5, o.y + .5, o.w - 1, o.h - 1);
+    }
+    if (o.t === 'bed' || o.t === 'bedc') {
+      const bb = o.t === 'bed' ? o : { x: o.x - o.r, y: o.y - o.r, w: o.r * 2, h: o.r * 2 };
+      mulch(bedShape(o), bb);
+      g.strokeStyle = '#2e1d12'; g.lineWidth = 2.5; bedShape(o)(); g.stroke();
+    }
+
+  }
+}
+
+// ---------- input ----------
+const input = { up: false, down: false, left: false, right: false };
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const padBtns = {};
+document.querySelectorAll('.pad button').forEach(b => {
+  const d = b.dataset.dir; padBtns[d] = b;
+  const on = e => { e.preventDefault(); audioInit(); setDir(d, true); if (state === 'title') startPlay(); try { b.setPointerCapture(e.pointerId); } catch (_) {} };
+  const off = e => { e.preventDefault(); setDir(d, false); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+function setDir(d, v) { input[d] = v; padBtns[d].classList.toggle('on', v); }
+window.addEventListener('keydown', e => {
+  const d = KEYMAP[e.code];
+  if (d || e.code === 'Space') e.preventDefault();
+  if (d) {
+    audioInit(); setDir(d, true);
+    if (state === 'title') startPlay();
+    return;
+  }
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  const dn = /^(Digit|Numpad)([0-9])$/.exec(e.code); if (dn) setBlades(dn[2] === '0' ? 10 : +dn[2], true);
+  if (e.code === 'KeyF' && !e.repeat) toggleFull();
+  if (e.code === 'KeyC' && !e.repeat) setView(view === 'chase' ? 'overhead' : 'chase');
+  if (e.code === 'KeyN' && !e.repeat) selectPlant(plantIdx + (e.shiftKey ? -1 : 1), true);
+  if (e.code === 'KeyB' && !e.repeat) { const i = ATTACH.findIndex(a => a.id === attach); setAttach(ATTACH[(i + 1) % ATTACH.length].id, true); }
+  if (e.code === 'KeyM' && !e.repeat) setModel(modelIdx + (e.shiftKey ? -1 : 1), true);
+  if (e.code === 'Space' && !e.repeat && state === 'play') useTool();
+  if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) {
+    const primary = document.querySelector('#card .btn'); if (primary && !overlay.hidden) primary.click();
+  }
+});
+window.addEventListener('keyup', e => { const d = KEYMAP[e.code]; if (d) setDir(d, false); });
+window.addEventListener('blur', () => { Object.keys(input).forEach(d => setDir(d, false)); if (state === 'play') togglePause(); });
+
+// ---------- audio ----------
+let actx = null, engOsc, engGain, noiseGain, sirenOsc, sirenGain, muted = true;
+function audioInit() {
+  if (actx || muted) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    engOsc = actx.createOscillator(); engOsc.type = M.snd.type; engOsc.frequency.value = M.snd.base;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+    engGain = actx.createGain(); engGain.gain.value = 0;
+    engOsc.connect(lp).connect(engGain).connect(actx.destination); engOsc.start();
+    const buf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = actx.createBufferSource(); ns.buffer = buf; ns.loop = true;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = .6;
+    noiseGain = actx.createGain(); noiseGain.gain.value = 0;
+    ns.connect(bp).connect(noiseGain).connect(actx.destination); ns.start();
+    sirenOsc = actx.createOscillator(); sirenOsc.type = 'square'; sirenOsc.frequency.value = 700;
+    const slp = actx.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 1400;
+    sirenGain = actx.createGain(); sirenGain.gain.value = 0;
+    sirenOsc.connect(slp).connect(sirenGain).connect(actx.destination); sirenOsc.start();
+  } catch (e) { actx = null; }
+}
+function audioTick(cutRate) {
+  if (!actx) return;
+  const t = actx.currentTime, running = state === 'play' && !muted;
+  const load = Math.min(1.6, Math.abs(mower.v) / M.v + Math.abs(mower.w) * .08);
+  engGain.gain.setTargetAtTime(running ? (.03 + load * .025) * M.snd.vol : 0, t, .08);
+  engOsc.frequency.setTargetAtTime(M.snd.base + load * M.snd.span, t, .12);
+  noiseGain.gain.setTargetAtTime(running ? Math.min(.05, cutRate * .004) : 0, t, .05);
+  sirenGain.gain.setTargetAtTime(running && police.length ? .018 : 0, t, .08);
+  sirenOsc.frequency.setTargetAtTime(Math.sin(pulse * 3) > 0 ? 900 : 650, t, .06);
+}
+function thud() {
+  rumble(.45, 120);
+  if (!actx || muted) return;
+  const o = actx.createOscillator(), gn = actx.createGain(), t = actx.currentTime;
+  o.type = 'triangle'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(40, t + .15);
+  gn.gain.setValueAtTime(.18, t); gn.gain.exponentialRampToValueAtTime(.001, t + .2);
+  o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + .22);
+}
+$('soundBtn').addEventListener('click', e => {
+  muted = !muted; e.currentTarget.textContent = 'Sound: ' + (muted ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!muted));
+  audioInit(); if (actx && actx.state === 'suspended') actx.resume();
+});
+
+// ---------- physics ----------
+function resolvePoint(px, py, R = COL_R) {
+  let dx = 0, dy = 0, hit = 0;
+  const push = (nx, ny, p) => { dx += nx * p; dy += ny * p; px += nx * p; py += ny * p; hit = Math.max(hit, p); };
+  if (px < R) push(1, 0, R - px);
+  if (px > W - R) push(-1, 0, px - (W - R));
+  if (py < R) push(0, 1, R - py);
+  if (py > H - R) push(0, -1, py - (H - R));
+  for (const o of Y.obs) {
+    if (o.t === 'house' || o.t === 'shed' || o.t === 'pool') {
+      const cx = clamp(px, o.x, o.x + o.w), cy = clamp(py, o.y, o.y + o.h);
+      const ex = px - cx, ey = py - cy, d = Math.hypot(ex, ey);
+      if (d < R) {
+        if (d < 1e-6) {
+          const l = px - o.x, r = o.x + o.w - px, t = py - o.y, b = o.y + o.h - py, mn = Math.min(l, r, t, b);
+          if (mn === l) push(-1, 0, l + R); else if (mn === r) push(1, 0, r + R); else if (mn === t) push(0, -1, t + R); else push(0, 1, b + R);
+        } else push(ex / d, ey / d, R - d);
+      }
+    } else if (o.t === 'tree' || o.t === 'rock' || o.t === 'pond') {
+      const RR = (o.t === 'tree' ? o.tr : o.r) + R, ex = px - o.x, ey = py - o.y, d = Math.hypot(ex, ey);
+      if (d < RR && d > 1e-6) push(ex / d, ey / d, RR - d);
+    }
+  }
+  return { dx, dy, hit };
+}
+// ---------- speed power-up ----------
+// One per yard, hidden under tall grass. Mowing its patch uncovers it; driving over it doubles speed for 20 seconds.
+const BOOST_SECS = 20;
+let power = null, boostT = 0;
+const speedMul = () => boostT > 0 ? 2 : 1;
+function placePower(i) {
+  const R = mulberry32(i * 7919 + 101), s = Y.start, trees = Y.obs.filter(o => o.t === 'tree');
+  for (let tries = 0; tries < 4000; tries++) {
+    const gx = 2 + Math.floor(R() * (GW - 4)), gy = 2 + Math.floor(R() * (GH - 4)), k = gy * GW + gx;
+    let ok = cells[k] === 1;
+    for (let dy = -2; ok && dy <= 2; dy++) for (let dx = -2; ok && dx <= 2; dx++) if (cells[k + dy * GW + dx] !== 1) ok = false; // in open grass
+    const x = (gx + .5) * CELL, y = (gy + .5) * CELL;
+    if (!ok || Math.hypot(x - s.x, y - s.y) < 260) continue;
+    if (trees.some(t => Math.hypot(x - t.x, y - t.y) < t.r + 10)) continue; // not under a canopy
+    power = { k, x, y, state: 'hidden', t: 0 }; return;
+  }
+  power = null;
+}
+function updatePower(dt) {
+  if (state === 'play' && boostT > 0) { boostT -= dt; if (boostT <= 0) { boostT = 0; flash('Speed boost over'); } }
+  if (!power) return;
+  power.t += dt;
+  if (power.state === 'hidden' && cells[power.k] === 2) { power.state = 'shown'; power.t = 0; flash('You found a speed boost! Drive over it.'); }
+  if (power.state === 'shown' && state === 'play') {
+    const P = cutter(mower), bodyR = pulls(M) ? 30 : 30 * mscale;
+    if (Math.hypot(mower.x - power.x, mower.y - power.y) < bodyR || Math.hypot(P.x - power.x, P.y - power.y) < DECK.y) {
+      power.state = 'taken'; boostT = BOOST_SECS;
+      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, sp = 90 + Math.random() * 90; parts.push({ x: power.x, y: power.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .8, max: .8, c: i % 2 ? '#f2c14e' : '#fff3b0', sz: 2.6 }); }
+      flash('Speed boost! 2× speed for 20 seconds');
+    }
+  }
+}
+
+// ---------- horse poop ----------
+// Piles sit in the grass. When the blades hit one it explodes and leaves a splatter.
+// Splatter is kept as data (not painted into the lawn) so a sweeper can later pick it up
+// and haul it to a compost pile: each splatter's blobs are what would get swept.
+let poops = [], booms = [], poopsHit = 0;
+function placePoop(i) {
+  poops = []; booms = []; poopsHit = 0;
+  const R = mulberry32(i * 4219 + 37), s = Y.start, trees = Y.obs.filter(o => o.t === 'tree');
+  const want = 3 + (i % 4);
+  for (let tries = 0; tries < 6000 && poops.length < want; tries++) {
+    const gx = 2 + Math.floor(R() * (GW - 4)), gy = 2 + Math.floor(R() * (GH - 4)), k = gy * GW + gx;
+    let ok = cells[k] === 1;
+    for (let dy = -2; ok && dy <= 2; dy++) for (let dx = -2; ok && dx <= 2; dx++) if (cells[k + dy * GW + dx] !== 1) ok = false;
+    const x = (gx + .5) * CELL, y = (gy + .5) * CELL;
+    if (!ok || Math.hypot(x - s.x, y - s.y) < 150) continue;
+    if (trees.some(t => Math.hypot(x - t.x, y - t.y) < t.r + 6)) continue;
+    if (poops.some(p => Math.hypot(p.x - x, p.y - y) < 110)) continue;
+    if (power && Math.hypot(power.x - x, power.y - y) < 70) continue;
+    const r = 9 + R() * 4;
+    poops.push({ x, y, r, state: 'pile', rot: R() * 6.283, seed: (R() * 1e9) | 0, splat: [] });
+  }
+}
+function explodePoop(p) {
+  p.state = 'splat'; poopsHit++;
+  const R = mulberry32(p.seed);
+  // the splatter left on the lawn: one big smear plus flung blobs
+  p.splat.push({ x: p.x, y: p.y, r: p.r * 1.3 });
+  for (let i = 0; i < 26; i++) { const a = R() * Math.PI * 2, d = 10 + R() * 46; p.splat.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 1.5 + R() * 4.5 * (1 - d / 70) }); }
+  for (let i = 0; i < 48; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 260;
+    parts.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .5 + Math.random() * .5, max: 1,
+      c: ['#5a3b1c', '#6e4a22', '#4a2f14', '#8a6a3a', '#c9b27a'][(Math.random() * 5) | 0], sz: 2 + Math.random() * 4 });
+  }
+  booms.push({ x: p.x, y: p.y, t: 0 }); shake = Math.max(shake, .35); rumble(1, 320);
+  splatSound();
+  flash(poopsHit === 1 ? 'KABOOM! You mowed a pile of horse poop.' : `SPLAT! ${poopsHit} poop piles exploded`);
+}
+function splatSound() {
+  if (!actx || muted) return;
+  const t = actx.currentTime, n = actx.createBufferSource(), len = actx.sampleRate * .5, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+  n.buffer = buf; const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1800, t); lp.frequency.exponentialRampToValueAtTime(200, t + .4);
+  const gn = actx.createGain(); gn.gain.value = .5; n.connect(lp).connect(gn).connect(actx.destination); n.start(t);
+  thud();
+}
+function updateBooms(dt) { for (let i = booms.length - 1; i >= 0; i--) { booms[i].t += dt; if (booms[i].t > .45) booms.splice(i, 1); } }
+
+// ---------- sweeper + compost ----------
+// The sweeper tractor brushes splattered (and unexploded) horse poop into its hopper.
+// Drive to the compost bin to dump the hopper.
+function pulls(md) { return md.kind === 'tow' || md.kind === 'sweep'; }
+const HOPPER_CAP = 60, PILE_SCOOPS = 8, BIN_W = 64, BIN_H = 52;
+let compost = null, hopper = 0, composted = 0, hopperWarned = false, dumpFx = 0;
+function placeCompost(i) {
+  const spots = [[12, 12], [W - BIN_W - 12, 12], [W - BIN_W - 12, H - BIN_H - 12], [12, H - BIN_H - 12],
+    [W / 2 - BIN_W / 2, 12], [W - BIN_W - 12, H / 2 - BIN_H / 2], [W / 2 - BIN_W / 2, H - BIN_H - 12], [12, H / 2 - BIN_H / 2]];
+  compost = null;
+  for (let n = 0; n < spots.length && !compost; n++) {
+    const [x, y] = spots[(n + i) % spots.length];
+    if (Math.hypot(x + BIN_W / 2 - Y.start.x, y + BIN_H / 2 - Y.start.y) < 140) continue;
+    let ok = true;
+    for (let gy = Math.floor((y - 8) / CELL); ok && gy <= Math.floor((y + BIN_H + 8) / CELL); gy++)
+      for (let gx = Math.floor((x - 8) / CELL); ok && gx <= Math.floor((x + BIN_W + 8) / CELL); gx++)
+        if (gx >= 0 && gy >= 0 && gx < GW && gy < GH && cells[gy * GW + gx] !== 1) ok = false;
+    if (ok) compost = { x, y, w: BIN_W, h: BIN_H, cx: x + BIN_W / 2, cy: y + BIN_H / 2 };
+  }
+  if (!compost) return;
+  for (let gy = Math.floor(compost.y / CELL); gy < Math.ceil((compost.y + BIN_H) / CELL); gy++)
+    for (let gx = Math.floor(compost.x / CELL); gx < Math.ceil((compost.x + BIN_W) / CELL); gx++) { const k = gy * GW + gx; if (cells[k]) { cells[k] = 0; weed[k] = 0; totalGrass--; } }
+}
+function sweepUp(m) {
+  const P = cutter(m), c = Math.cos(P.a), s = Math.sin(P.a);
+  const inBrush = (x, y, pad) => { const dx = x - P.x, dy = y - P.y, lx = dx * c + dy * s, ly = -dx * s + dy * c; return lx >= P.x0 - pad && lx <= P.x1 + pad && Math.abs(ly) <= DECK.y + pad; };
+  let got = 0;
+  for (const p of poops) {
+    if (p.state === 'pile' && inBrush(p.x, p.y, p.r * .5) && hopper + PILE_SCOOPS <= HOPPER_CAP) { p.state = 'swept'; hopper += PILE_SCOOPS; got += PILE_SCOOPS; }
+    if (p.state !== 'splat') continue;
+    for (let j = p.splat.length - 1; j >= 0 && hopper < HOPPER_CAP; j--) if (inBrush(p.splat[j].x, p.splat[j].y, p.splat[j].r)) { p.splat.splice(j, 1); hopper++; got++; }
+    if (!p.splat.length) p.state = 'swept';
+  }
+  if (got) for (let i = 0; i < Math.min(8, got * 2); i++) parts.push({ x: P.x + (Math.random() - .5) * 20, y: P.y + (Math.random() - .5) * DECK.y, vx: (Math.random() - .5) * 40, vy: (Math.random() - .5) * 40, life: .3, max: .3, c: '#6e4a22', sz: 2 });
+  if (hopper >= HOPPER_CAP && !hopperWarned) { hopperWarned = true; flash('Hopper full! Dump it in the compost bin.'); }
+  // dump when the hopper or the tractor reaches the bin
+  if (compost && hopper > 0) {
+    const near = (x, y) => x > compost.x - 34 && x < compost.x + compost.w + 34 && y > compost.y - 34 && y < compost.y + compost.h + 34;
+    if (near(P.x, P.y) || near(m.x, m.y)) {
+      for (let i = 0; i < Math.min(40, hopper); i++) { const sp = .6 + Math.random() * .3;
+        parts.push({ x: P.x, y: P.y, vx: (compost.cx - P.x) / sp * (.8 + Math.random() * .4), vy: (compost.cy - P.y) / sp * (.8 + Math.random() * .4), life: sp, max: sp, c: ['#5a3b1c', '#6e4a22', '#4a2f14'][i % 3], sz: 2.5 }); }
+      flash(`Dumped ${hopper} scoops into the compost bin`);
+      composted += hopper; browns += hopper; if (compostDone) compostStock += hopper; hopper = 0; hopperWarned = false; dumpFx = .8;
+    }
+  }
+}
+
+// ---------- mower attachments ----------
+// Side discharge throws clippings onto the lawn. The bagger catches them (empty it at the compost bin;
+// a full bag clogs the deck). The mulcher chops them fine so nothing is thrown or collected.
+const ATTACH = [
+  { id: 'side', name: 'Side discharge' },
+  { id: 'bag', name: 'Bagger' },
+  { id: 'mulch', name: 'Mulcher' },
+];
+const BAG_CAP = 1800, BAG_SCOOP = 25; // tall-grass cells a bag holds; cells per compost scoop
+let attach = 'side', bag = 0, bagWarned = false;
+const bagging = () => attach === 'bag' && !noBlades(M);
+function setAttach(id, announce) {
+  attach = id;
+document.querySelectorAll('[data-attach]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.attach === id)));
+  document.getElementById('bagStat').hidden = id !== 'bag';
+  try { localStorage.setItem('zt3d-attach', id); } catch (e) {}
+  if (announce) flash(ATTACH.find(a => a.id === id).name + (M.kind === 'sweep' ? ' (for mowers, not the sweeper)' : ''));
+}
+function bagFull() {
+  if (!bagWarned) { bagWarned = true; flash('Bagger full! Empty it at the compost bin.'); }
+}
+function emptyBag(m) {
+  if (!compost || bag < BAG_SCOOP * 2) return; // ignore a few stray clippings
+  const P = cutter(m);
+  const near = (x, y) => x > compost.x - 34 && x < compost.x + compost.w + 34 && y > compost.y - 34 && y < compost.y + compost.h + 34;
+  if (!near(m.x, m.y) && !near(P.x, P.y)) return;
+  for (let i = 0; i < 36; i++) { const sp = .6 + Math.random() * .3;
+    parts.push({ x: m.x, y: m.y, vx: (compost.cx - m.x) / sp * (.8 + Math.random() * .4), vy: (compost.cy - m.y) / sp * (.8 + Math.random() * .4), life: sp, max: sp, c: `hsl(${88 + Math.random() * 20} 50% ${36 + Math.random() * 14}%)`, sz: 2.2 }); }
+  const scoops = Math.max(1, Math.round(bag / BAG_SCOOP));
+  composted += scoops; greens += scoops; if (compostDone) compostStock += scoops; flash(`Emptied the bagger: ${scoops} scoop${scoops === 1 ? '' : 's'} of clippings composted`);
+  bag = 0; bagWarned = false; dumpFx = .8;
+}
+
+// ---------- hot compost + pitchfork ----------
+// Greens (grass clippings from the bagger) plus browns (horse poop from the sweeper) make the pile cook and steam.
+// Walk up with the pitchfork and flip it to keep it hot; three flips while it is steaming finishes the compost.
+const FLIPS_TO_FINISH = 3;
+let greens = 0, browns = 0, flips = 0, heat = 0, flipBoost = 0, flipT = 0, compostDone = false, steam = [];
+const noBlades = md => md.kind === 'sweep' || md.kind === 'fork' || md.kind === 'barrow';
+const cooking = () => greens > 0 && browns > 0 && !compostDone;
+function atBin(x, y, pad = 34) { return compost && x > compost.x - pad && x < compost.x + compost.w + pad && y > compost.y - pad && y < compost.y + compost.h + pad; }
+function compostStatus() {
+  if (compostDone) return 'Finished';
+  if (!greens && !browns) return 'Empty';
+  if (!browns) return 'Needs browns';
+  if (!greens) return 'Needs greens';
+  return 'Steaming';
+}
+function tryFlip() {
+  if (M.kind !== 'fork') { flash('Pick the pitchfork in the garage to flip the compost'); return; }
+  if (!atBin(mower.x, mower.y, 40)) { flash('Walk up to the compost bin to flip it'); return; }
+  if (flipT > 0) return;
+  flipT = .5;
+  for (let i = 0; i < 22; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, sp = 60 + Math.random() * 120;
+    parts.push({ x: compost.cx + (Math.random() - .5) * 30, y: compost.cy + (Math.random() - .5) * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .6, max: .6, c: ['#3b2a16', '#5a3b1c', '#6f9a3c', '#2f2112'][i % 4], sz: 2.5 }); }
+  if (compostDone) { flash('This compost is finished. Dark, crumbly and ready for the garden.'); return; }
+  if (!cooking()) { flash(!greens && !browns ? 'The bin is empty. Add greens and browns first.' : !browns ? 'Add browns: sweep up horse poop and dump it here' : 'Add greens: bag some grass clippings and empty them here'); return; }
+  flips++; flipBoost = 1;
+  for (let i = 0; i < 18; i++) steam.push(mkSteam(1.6));
+  if (flips >= FLIPS_TO_FINISH) { compostDone = true; compostStock = composted; flash('Finished compost! Dark, crumbly and ready for the garden.'); }
+  else flash(`Flipped the compost (${flips} of ${FLIPS_TO_FINISH}). It's heating up!`);
+}
+function mkSteam(big = 1) {
+  return { x: compost.cx + (Math.random() - .5) * (compost.w - 18), y: compost.cy + (Math.random() - .5) * (compost.h - 18),
+    vx: (Math.random() - .5) * 8, vy: -(14 + Math.random() * 16) * big, r: 4 + Math.random() * 4, life: 1.6 + Math.random() * .8, max: 2.4 };
+}
+function updateCompost(dt) {
+  flipT = Math.max(0, flipT - dt); flipBoost = Math.max(0, flipBoost - dt / 6);
+  const target = cooking() ? .35 + .65 * Math.min(greens, browns) / Math.max(greens, browns) : 0;
+  heat += (target - heat) * Math.min(1, dt * .8);
+  if (compost && cooking()) { let n = (heat * 5 + flipBoost * 14) * dt; while (n > 0) { if (Math.random() < n) steam.push(mkSteam()); n -= 1; } }
+  for (let i = steam.length - 1; i >= 0; i--) { const s = steam[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.r += dt * 9; if (s.life <= 0) steam.splice(i, 1); }
+}
+
+// ---------- game controller (Xbox layout, standard mapping) ----------
+// Left stick or D-pad drives (analog), RT / LT are gas and reverse.
+// A start / confirm / flip compost, B attachment, X next mower, Y fullscreen,
+// LB / RB fewer / more blades, Menu pause, View sound. On the yard picker, D-pad left/right changes yard.
+const pad = { t: 0, s: 0, prev: [] };
+const PAD_DZ = .18;
+const deadzone = v => Math.abs(v) < PAD_DZ ? 0 : (v - Math.sign(v) * PAD_DZ) / (1 - PAD_DZ);
+function activePad() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of list) if (gp && gp.connected) return gp;
+  return null;
+}
+function rumble(strength, ms) {
+  const gp = activePad(), act = gp && gp.vibrationActuator;
+  if (act && act.playEffect) act.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * .6 }).catch(() => {});
+}
+function pollPad() {
+  const gp = activePad();
+  if (!gp) { pad.t = pad.s = 0; pad.prev = []; return; }
+  const on = i => !!(gp.buttons[i] && gp.buttons[i].pressed), val = i => gp.buttons[i] ? gp.buttons[i].value : 0;
+  const hit = i => on(i) && !pad.prev[i];
+  let t = -deadzone(gp.axes[1] || 0) + val(7) - val(6), s = deadzone(gp.axes[0] || 0);
+  if (on(12)) t += 1; if (on(13)) t -= 1; if (on(14)) s -= 1; if (on(15)) s += 1;
+  pad.t = clamp(t, -1, 1); pad.s = clamp(s, -1, 1);
+  if (state === 'title') {
+    pad.s = 0;
+    if (hit(14) || hit(15)) { loadYard((levelIdx + (hit(15) ? 1 : YARDS.length - 1)) % YARDS.length); showTitle(); }
+    else if (Math.abs(pad.t) > .3) { audioInit(); startPlay(); }
+  }
+  if (hit(0)) {
+    if (!overlay.hidden) { const primary = document.querySelector('#card .btn'); if (primary) primary.click(); }
+    else if (state === 'play') useTool();
+  }
+  if (hit(1)) { const i = ATTACH.findIndex(a => a.id === attach); setAttach(ATTACH[(i + 1) % ATTACH.length].id, true); }
+  if (hit(2)) setModel(modelIdx + 1, true);
+  if (hit(3)) toggleFull();
+  if (hit(10) || hit(11)) setView(view === 'chase' ? 'overhead' : 'chase');
+  if (hit(4)) setBlades(Math.max(1, blades - 1), true);
+  if (hit(5)) setBlades(Math.min(10, blades + 1), true);
+  if (hit(9)) togglePause();
+  if (hit(8)) document.getElementById('soundBtn').click();
+  pad.prev = gp.buttons.map(b => b.pressed);
+}
+window.addEventListener('gamepadconnected', () => flash('Controller connected. Left stick or D-pad to drive.'));
+window.addEventListener('gamepaddisconnected', () => flash('Controller disconnected'));
+
+// ---------- wheelbarrow + garden ----------
+// Load finished compost into the wheelbarrow at the bin, wheel it anywhere on the lawn and press the action key
+// to spread a mound of compost and plant the plant picked on the seed shelf. Plants grow over about 20 seconds.
+// The blades will chop a plant just like a flower, so mow around your garden.
+const BARROW_CAP = 10, SCOOPS_PER_PLANT = 2, GROW_SECS = 20;
+let barrow = 0, compostStock = 0, plants = [], plantIdx = 0;
+const PLANTS = [
+  { name: 'Tomato', R: 17 },
+  { name: 'Pepper', R: 14 },
+  { name: 'Corn', R: 18 },
+  { name: 'Pumpkin', R: 21 },
+  { name: 'Lettuce', R: 12 },
+  { name: 'Carrot', R: 11 },
+  { name: 'Strawberry', R: 12 },
+  { name: 'Sunflower', R: 17 },
+  { name: 'Blueberry bush', R: 17 },
+  { name: 'Apple tree', R: 26 },
+];
+function selectPlant(i, announce) {
+  plantIdx = (i + PLANTS.length) % PLANTS.length;
+  document.querySelectorAll('[data-plant]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.plant === plantIdx)));
+  if (announce) flash('Seed: ' + PLANTS[plantIdx].name);
+}
+function barrowAction() {
+  if (atBin(mower.x, mower.y, 40)) {
+    if (!compostDone) { flash(composted ? 'The compost isn\'t finished yet. Flip it with the pitchfork.' : 'The bin is empty. Make compost first.'); return; }
+    if (barrow >= BARROW_CAP) { flash('The wheelbarrow is full'); return; }
+    if (compostStock <= 0) { flash('The bin is out of finished compost'); return; }
+    const take = Math.min(BARROW_CAP - barrow, compostStock); barrow += take; compostStock -= take;
+    for (let i = 0; i < 10; i++) parts.push({ x: compost.cx, y: compost.cy, vx: (mower.x - compost.cx) * 1.6 + (Math.random() - .5) * 30, vy: (mower.y - compost.cy) * 1.6 + (Math.random() - .5) * 30, life: .5, max: .5, c: '#2f2112', sz: 2.5 });
+    flash(`Loaded ${take} scoops of compost (${barrow}/${BARROW_CAP})`); return;
+  }
+  if (barrow < SCOOPS_PER_PLANT) { flash('The wheelbarrow is empty. Load finished compost at the bin.'); return; }
+  const p = PLANTS[plantIdx], x = mower.x + Math.cos(mower.a) * 30, y = mower.y + Math.sin(mower.a) * 30;
+  const k = clamp(Math.floor(y / CELL), 0, GH - 1) * GW + clamp(Math.floor(x / CELL), 0, GW - 1);
+  const blocked = x < 10 || y < 10 || x > W - 10 || y > H - 10 || !cells[k] || atBin(x, y, 10)
+    || plants.some(o => o.alive && Math.hypot(o.x - x, o.y - y) < (o.p.R + p.R) * .8)
+    || flowers.some(fl => fl.alive && Math.hypot(fl.x - x, fl.y - y) < p.R + 4);
+  if (blocked) { flash('No room to plant here. Try an open patch of lawn.'); return; }
+  plants.push({ p, x, y, t: 0, seed: (Math.random() * 1e9) | 0, alive: true });
+  barrow -= SCOOPS_PER_PLANT;
+  for (let i = 0; i < 12; i++) parts.push({ x, y, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 90, life: .4, max: .4, c: '#2f2112', sz: 2.2 });
+  flash(`Planted ${/^(Corn|Lettuce)$/.test(p.name) ? '' : /^[AEIOU]/.test(p.name) ? 'an ' : 'a '}${p.name.toLowerCase()}`);
+}
+function useTool() {
+  if (M.kind === 'fork') tryFlip();
+  else if (M.kind === 'barrow') barrowAction();
+  else flash('Pick the pitchfork or the wheelbarrow in the garage to use a tool');
+}
+function updatePlants(dt) { if (state === 'play') for (const p of plants) p.t += dt; }
+function chopPlants(P, c, s) {
+  for (const p of plants) {
+    if (!p.alive) continue;
+    const dx = p.x - P.x, dy = p.y - P.y, lx = dx * c + dy * s, ly = -dx * s + dy * c;
+    if (lx >= P.x0 && lx <= P.x1 && Math.abs(ly) <= DECK.y) {
+      p.alive = false;
+      for (let i = 0; i < 16; i++) parts.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 160, vy: (Math.random() - .5) * 160, life: .6, max: .6, c: i % 3 ? '#3d7f33' : '#2f2112', sz: 2.4 });
+      flash(`You mowed your ${p.p.name.toLowerCase()}!`);
+    }
+  }
+}
+
+// ---------- police ----------
+const COP_R = 22, COP_V = 118, COP_TURN = 3.2, CATCH_D = () => COP_R + 24 * mscale;
+let policeOn = false;
+function setPolice(on) {
+  policeOn = on; const b = document.getElementById('policeBtn');
+  b.textContent = 'Police: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('zt3d-police', on ? '1' : '0'); } catch (e) {}
+  if (!on) police = [];
+}
+function copsWanted() { return policeOn && flowers.length ? Math.min(5, Math.floor(flowersLost * 5 / flowers.length)) : 0; }
+function spawnCop() {
+  const spots = [[40, 40], [W / 2, 40], [W - 40, 40], [40, H / 2], [W - 40, H / 2], [40, H - 40], [W / 2, H - 40], [W - 40, H - 40]];
+  let best = null, bestD = -1;
+  for (const [x0, y0] of spots) {
+    const r = resolvePoint(x0, y0, COP_R), x = x0 + r.dx, y = y0 + r.dy;
+    if (resolvePoint(x, y, COP_R).hit > 1) continue;
+    const d = Math.hypot(x - mower.x, y - mower.y) - (police.some(c => Math.hypot(c.x - x, c.y - y) < 80) ? 500 : 0);
+    if (d > bestD) { bestD = d; best = [x, y]; }
+  }
+  if (!best) best = [W - 40, H - 40];
+  police.push({ x: best[0], y: best[1], a: Math.atan2(mower.y - best[1], mower.x - best[0]), v: 0, chkT: .8, chkX: best[0], chkY: best[1], detour: 0, dir: 1 });
+  flash(police.length === 1 ? 'Uh oh. Police are on the way!' : `${police.length} police cars after you!`);
+}
+function surfaceAway(o, x, y) { // distance from point to a solid's edge, and the outward normal
+  if (o.t === 'house' || o.t === 'shed' || o.t === 'pool') {
+    const cx = clamp(x, o.x, o.x + o.w), cy = clamp(y, o.y, o.y + o.h), d = Math.hypot(x - cx, y - cy);
+    return d > 1e-6 ? { d, nx: (x - cx) / d, ny: (y - cy) / d } : { d: 0, nx: 0, ny: 0 };
+  }
+  const R = o.t === 'tree' ? o.tr : o.r, ex = x - o.x, ey = y - o.y, dc = Math.hypot(ex, ey) || 1;
+  return { d: dc - R, nx: ex / dc, ny: ey / dc };
+}
+function updateCops(dt) {
+  for (const c of police) {
+    let dx = mower.x - c.x, dy = mower.y - c.y; const dist = Math.hypot(dx, dy) || 1;
+    if (dist < CATCH_D()) { caught(); return; }
+    dx /= dist; dy /= dist;
+    for (const o of Y.obs) {
+      if (o.t === 'pave' || o.t === 'bed' || o.t === 'bedc') continue;
+      const s = surfaceAway(o, c.x, c.y), reach = COP_R + 46;
+      if (s.d < reach) { const f = (reach - s.d) / reach * 1.7; dx += s.nx * f; dy += s.ny * f; }
+    }
+    for (const o of police) if (o !== c) { const ex = c.x - o.x, ey = c.y - o.y, d = Math.hypot(ex, ey) || 1; if (d < 60) { dx += ex / d * (60 - d) / 40; dy += ey / d * (60 - d) / 40; } }
+    let want = Math.atan2(dy, dx) + (c.detour > 0 ? c.dir * 1.3 : 0);
+    let diff = Math.atan2(Math.sin(want - c.a), Math.cos(want - c.a));
+    c.a += clamp(diff, -COP_TURN * dt, COP_TURN * dt);
+    const vt = COP_V * (.5 + .5 * Math.max(0, Math.cos(diff)));
+    c.v += (vt - c.v) * Math.min(1, dt * 3);
+    c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt;
+    const r = resolvePoint(c.x, c.y, COP_R); c.x += r.dx; c.y += r.dy;
+    c.detour -= dt; c.chkT -= dt;
+    if (c.chkT <= 0) { // stuck on something: swing around it for a moment
+      if (Math.hypot(c.x - c.chkX, c.y - c.chkY) < 25) { c.detour = 1.1; c.dir = Math.random() < .5 ? -1 : 1; }
+      c.chkT = .8; c.chkX = c.x; c.chkY = c.y;
+    }
+  }
+}
+let caughtTimer = 0;
+function caught() {
+  state = 'caught'; overlay.hidden = false; shake = .3; thud();
+  Object.keys(input).forEach(d => setDir(d, false));
+  card.innerHTML = `
+    <div class="eyebrow">Busted</div>
+    <h2>Noah I told you not to touch the flowers! :(</h2>
+    <p>The yard is starting over.</p>
+    <div class="btns"><button class="btn" id="retryBtn">Try again</button></div>`;
+  const reset = () => { clearTimeout(caughtTimer); if (state === 'caught') { loadYard(levelIdx); showTitle(); } };
+  $('retryBtn').addEventListener('click', reset);
+  caughtTimer = setTimeout(reset, 3500);
+}
+
+function collide(m) {
+  let hit = 0;
+  const tow = pulls(M), fork = M.kind === 'fork' || M.kind === 'barrow', R = fork ? 14 : tow ? 27 : COL_R, offs = fork ? [0] : tow ? [-9, 9] : COL_OFF;
+  for (let pass = 0; pass < 2; pass++) for (const off of offs) {
+    const r = resolvePoint(m.x + Math.cos(m.a) * off, m.y + Math.sin(m.a) * off, R);
+    m.x += r.dx; m.y += r.dy; hit = Math.max(hit, r.hit);
+  }
+  return hit;
+}
+
+// ---------- mowing ----------
+const LIGHT = Math.atan2(-.94, .34); // stripes read light when mowing toward the sun
+// where the blades are: under the mower, or on the deck a tractor is towing
+function cutter(m) {
+  if (pulls(M)) return { x: m.tx, y: m.ty, a: m.ta, x0: -15 * mscale, x1: 15 * mscale };
+  return { x: m.x, y: m.y, a: m.a, x0: DECK.x0, x1: DECK.x1 };
+}
+const TOW_HITCH = 46; // hitch sits this far behind the tractor's center
+const towLen = () => 30 + 15 * mscale; // hitch to the middle of the towed deck
+function resetTrailer(m) {
+  const d = TOW_HITCH + towLen();
+  m.ta = m.a; m.tx = m.x - Math.cos(m.a) * d; m.ty = m.y - Math.sin(m.a) * d;
+}
+function updateTrailer(m) {
+  // the deck follows the hitch like a trailer: it points from where it is toward the hitch
+  const hx = m.x - Math.cos(m.a) * TOW_HITCH, hy = m.y - Math.sin(m.a) * TOW_HITCH;
+  let ta = Math.atan2(hy - m.ty, hx - m.tx);
+  const bend = Math.atan2(Math.sin(ta - m.a), Math.cos(ta - m.a));
+  if (Math.abs(bend) > 1.3) ta = m.a + Math.sign(bend) * 1.3; // no jackknifing past this
+  m.ta = ta; m.tx = hx - Math.cos(ta) * towLen(); m.ty = hy - Math.sin(ta) * towLen();
+  const r = resolvePoint(m.tx, m.ty, Math.min(DECK.y * .7, 40));
+  m.tx += r.dx; m.ty += r.dy;
+}
+function mowDeck(m) {
+  if (noBlades(M)) return 0; // the sweeper has brushes and the pitchfork has tines, not blades
+  if (bagging() && bag >= BAG_CAP) { bagFull(); return 0; } // clogged until emptied
+  const P = cutter(m);
+  const c = Math.cos(P.a), s = Math.sin(P.a);
+  const travel = m.v < -5 ? P.a + Math.PI : P.a;
+  const shade = Math.cos(travel - LIGHT);
+  const corners = [[P.x0, -DECK.y], [P.x1, -DECK.y], [P.x0, DECK.y], [P.x1, DECK.y]].map(([lx, ly]) => [P.x + lx * c - ly * s, P.y + lx * s + ly * c]);
+  const gx0 = clamp(Math.floor(Math.min(...corners.map(p => p[0])) / CELL), 0, GW - 1), gx1 = clamp(Math.floor(Math.max(...corners.map(p => p[0])) / CELL), 0, GW - 1);
+  const gy0 = clamp(Math.floor(Math.min(...corners.map(p => p[1])) / CELL), 0, GH - 1), gy1 = clamp(Math.floor(Math.max(...corners.map(p => p[1])) / CELL), 0, GH - 1);
+  let tall = 0;
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+    const k = gy * GW + gx; if (!cells[k]) continue;
+    const dx = (gx + .5) * CELL - P.x, dy = (gy + .5) * CELL - P.y;
+    const lx = dx * c + dy * s, ly = -dx * s + dy * c;
+    if (lx < P.x0 || lx > P.x1 || ly < -DECK.y || ly > DECK.y) continue;
+    if (cells[k] === 1) { cells[k] = 2; cutCount++; tall++; stripe[k] = shade; writeCell(k); }
+    else if (Math.abs(stripe[k] - shade) > .25 && Math.abs(m.v) > 20) { stripe[k] = shade; writeCell(k); }
+  }
+  if (bagging()) bag = Math.min(BAG_CAP, bag + tall);
+  // flowers under the deck
+  for (const f of flowers) {
+    if (!f.alive) continue;
+    const dx = f.x - P.x, dy = f.y - P.y; if (dx * dx + dy * dy > 2500 * mscale * mscale) continue;
+    const lx = dx * c + dy * s, ly = -dx * s + dy * c;
+    if (lx >= P.x0 && lx <= P.x1 && ly >= -DECK.y && ly <= DECK.y) destroyFlower(f);
+  }
+  // horse poop under the blades blows up
+  for (const p of poops) {
+    if (p.state !== 'pile') continue;
+    const dx = p.x - P.x, dy = p.y - P.y, lx = dx * c + dy * s, ly = -dx * s + dy * c;
+    if (lx >= P.x0 - p.r * .5 && lx <= P.x1 + p.r * .5 && Math.abs(ly) <= DECK.y + p.r * .5) explodePoop(p);
+  }
+  chopPlants(P, c, s);
+  return tall;
+}
+function destroyFlower(f) {
+  f.alive = false; flowersLost++;
+  for (let i = 0; i < 4 + f.r; i++) parts.push({ x: f.x, y: f.y, vx: (Math.random() - .5) * 140, vy: (Math.random() - .5) * 140, life: .7, max: .7, c: f.c, sz: 1.6 + f.r * .18 });
+  flash(flowersLost === 1 ? `You mowed a ${f.sp.name}! Watch the flower beds.` : `Mowed a ${f.sp.name} · ${flowersLost} flowers lost`);
+}
+function spray(m, n) {
+  const P = cutter(m), c = Math.cos(P.a), s = Math.sin(P.a);
+  const cx = P.x + c * 6 - s * (DECK.y + 4), cy = P.y + s * 6 + c * (DECK.y + 4);
+  for (let i = 0; i < n && parts.length < 420; i++) {
+    const sp = 70 + Math.random() * 120, fw = (Math.random() - .5) * 60 + m.v * .4;
+    parts.push({ x: cx, y: cy, vx: -s * sp + c * fw, vy: c * sp + s * fw, life: .45 + Math.random() * .35, max: .8,
+      c: `hsl(${88 + Math.random() * 20} 55% ${42 + Math.random() * 16}%)`, sz: 1.6 + Math.random(), land: true });
+  }
+}
+
+// ---------- messages / overlay ----------
+const msgEl = $('msg'); let msgT = 0;
+function flash(t) { msgEl.textContent = t; msgEl.classList.add('show'); msgT = 1.6; }
+const overlay = $('overlay'), card = $('card');
+function bestOf(i) { const v = parseFloat(store.get('zt3d-best-' + i)); return isFinite(v) ? v : null; }
+function showTitle() {
+  state = 'title'; overlay.hidden = false;
+  card.innerHTML = `
+    <div class="eyebrow">Yard ${levelIdx + 1} of ${YARDS.length}</div>
+    <h2>${Y.name}</h2>
+    <p><strong>${G.name}:</strong> ${G.note}.</p>
+    <p>Cut 95% of the tall grass. Par is ${fmt(Y.par)}${bestOf(levelIdx) ? ', your best is ' + fmt(bestOf(levelIdx)) : ''}. Keep the deck out of the flower beds.</p>
+    <div class="yards">${YARDS.map((y, i) => {
+      const b = bestOf(i);
+      const st = +(store.get('zt3d-stars-' + i) || 0);
+      return `<button class="yard-btn" data-yard="${i}" aria-pressed="${i === levelIdx}" title="${y.name}${b ? ' · best ' + fmt(b) : ''}" aria-label="Yard ${i + 1}, ${y.name}${st ? ', ' + st + ' stars' : ''}"><b>${i + 1}</b><small class="${st ? 'won' : ''}">${st ? '★'.repeat(st) : '·'}</small></button>`;
+    }).join('')}</div>
+    <div class="btns"><button class="btn" id="startBtn">Start mowing</button></div>
+    <p style="font-size:13px">Or just press an arrow key.</p>`;
+  card.querySelectorAll('.yard-btn').forEach(b => b.addEventListener('click', () => { loadYard(+b.dataset.yard); showTitle(); }));
+  $('startBtn').addEventListener('click', () => { audioInit(); startPlay(); });
+}
+function startPlay() { overlay.hidden = true; state = 'play'; if (actx && actx.state === 'suspended') actx.resume(); }
+function finish() {
+  state = 'done';
+  const t = time, prev = bestOf(levelIdx), isBest = prev === null || t < prev;
+  if (isBest) store.set('zt3d-best-' + levelIdx, String(t));
+  const stars = (t <= Y.par && flowersLost === 0) ? 3 : (t <= Y.par * 1.4 && flowersLost <= 3) ? 2 : 1;
+  if (stars > +(store.get('zt3d-stars-' + levelIdx) || 0)) store.set('zt3d-stars-' + levelIdx, String(stars));
+  const last = levelIdx === YARDS.length - 1;
+  overlay.hidden = false;
+  card.innerHTML = `
+    <div class="eyebrow">${isBest ? 'New best time' : 'Yard finished'}</div>
+    <h2>${stars === 3 ? 'Clean cut' : stars === 2 ? 'Nice stripes' : 'Lawn mowed'}</h2>
+    <div class="stars" aria-label="${stars} of 3 stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}">★</span>`).join('')}</div>
+    <div class="results">
+      <div class="stat"><small>Time</small><b>${fmt(t)}</b></div>
+      <div class="stat"><small>Par</small><b>${fmt(Y.par)}</b></div>
+      <div class="stat"><small>Flowers lost</small><b>${flowersLost}</b></div>
+    </div>
+    <p>${stars < 3 ? (t > Y.par ? 'Beat par with no flowers lost for three stars. Long straight rows with pivot turns are fastest.' : 'Beat par with no flowers lost for three stars.') : 'Under par with every flower standing.'}</p>
+    <div class="btns">
+      <button class="btn" id="nextBtn">${last ? 'Back to yard 1' : 'Next yard'}</button>
+      <button class="btn ghost" id="againBtn">Mow again</button>
+      <button class="btn ghost" id="keepBtn">Finish the edges</button>
+    </div>`;
+  $('nextBtn').addEventListener('click', () => { loadYard((levelIdx + 1) % YARDS.length); showTitle(); });
+  $('againBtn').addEventListener('click', () => { loadYard(levelIdx); showTitle(); });
+  $('keepBtn').addEventListener('click', () => { freeMow = true; startPlay(); flash('Clock stopped. Mow the rest at leisure.'); });
+}
+let paused = false;
+function togglePause() {
+  if (state === 'play') {
+    state = 'paused'; paused = true; overlay.hidden = false;
+    card.innerHTML = `<div class="eyebrow">Paused</div><h2>Engine idling</h2><p>${Math.floor(cutCount / totalGrass * 100)}% mowed in ${fmt(time)}.</p>
+      <div class="btns"><button class="btn" id="resumeBtn">Resume</button><button class="btn ghost" id="restartBtn">Restart yard</button></div>`;
+    $('resumeBtn').addEventListener('click', togglePause);
+    $('restartBtn').addEventListener('click', () => { loadYard(levelIdx); showTitle(); });
+  } else if (state === 'paused') { paused = false; startPlay(); }
+  $('pauseBtn').textContent = state === 'paused' ? 'Resume' : 'Pause';
+}
+$('flipBtn').addEventListener('click', useTool);
+$('pauseBtn').addEventListener('click', togglePause);
+
+function updateHud() {
+  const p = totalGrass ? cutCount / totalGrass : 0;
+  $('pct').textContent = (Math.floor(p * 1000) / 10).toFixed(1) + '%';
+  $('barFill').style.width = (p * 100).toFixed(1) + '%';
+  $('time').textContent = fmt(time);
+  $('mph').textContent = (Math.abs(mower.v) * IN_PER_S_TO_MPH).toFixed(1);
+  $('boost').textContent = boostT > 0 ? '2× ' + Math.ceil(boostT) + 's' : '';
+  $('flowers').textContent = flowersLost;
+  $('cops').textContent = policeOn ? police.length : 'Off';
+  $('hopper').textContent = hopper + '/' + HOPPER_CAP;
+  $('composted').textContent = composted;
+  $('mix').textContent = composted ? `greens ${greens} · browns ${browns}` : '';
+  $('barrow').textContent = barrow + '/' + BARROW_CAP;
+  $('planted').textContent = plants.some(p => p.alive) ? plants.filter(p => p.alive).length + ' planted' : '';
+  $('compostState').textContent = compostStatus() + (cooking() || compostDone ? ` · ${flips}/${FLIPS_TO_FINISH} flips` : '');
+  toolBtn.hidden = state !== 'play' || !(M.kind === 'fork' || M.kind === 'barrow');
+  $('bag').textContent = Math.round(bag / BAG_CAP * 100) + '%';
+}
+
+// ---------- update ----------
+let hintShown = false;
+function update(dt) {
+  const m = mower;
+  let tall = 0;
+  if (state === 'play') {
+    if (!freeMow) time += dt;
+    const t = clamp((input.up ? 1 : 0) - (input.down ? 1 : 0) + pad.t, -1, 1), s = clamp((input.right ? 1 : 0) - (input.left ? 1 : 0) + pad.s, -1, 1);
+    const k = Math.min(1, dt * M.acc);
+    if (M.kind === 'tractor' || pulls(M)) {
+      // car-style: up/down is the gas pedal, left/right turns the front wheels; it can't spin in place
+      const go = t < 0 ? t * .6 : t;
+      m.wl += (go - m.wl) * k; m.wr = m.wl;
+      m.steer += (s * M.turn - m.steer) * Math.min(1, dt * 6);
+    } else {
+      let tl = clamp(t + s * M.turn, -1, 1), tr = clamp(t - s * M.turn, -1, 1);
+      if (t < 0) { tl *= .65; tr *= .65; } // slower in reverse
+      m.wl += (tl - m.wl) * k; m.wr += (tr - m.wr) * k; m.steer *= .8;
+    }
+  } else { m.wl *= .85; m.wr *= .85; }
+  m.v = (m.wl + m.wr) / 2 * M.v * speedMul();
+  m.w = (M.kind === 'tractor' || pulls(M)) ? m.v * Math.tan(m.steer) / (44 * (pulls(M) ? 1 : mscale)) : (m.wl - m.wr) * Math.min(M.v, 160) / (TRACK * mscale);
+  m.a += m.w * dt; m.x += Math.cos(m.a) * m.v * dt; m.y += Math.sin(m.a) * m.v * dt;
+  m.dl += m.wl * M.v * speedMul() * dt; m.dr += m.wr * M.v * speedMul() * dt;
+  const hit = collide(m);
+  if (pulls(M)) updateTrailer(m);
+  bumpCd -= dt;
+  if (hit > .3) {
+    m.wl *= .9; m.wr *= .9;
+    if (bumpCd <= 0 && Math.abs(m.v) > 50) { thud(); shake = .18; bumpCd = .45; }
+  }
+  if (state === 'play' || state === 'done') tall = mowDeck(m);
+  if (state === 'play' && M.kind === 'sweep') sweepUp(m);
+  dumpFx = Math.max(0, dumpFx - dt);
+  if (tall && (attach === 'side' || M.kind === 'sweep')) spray(m, Math.min(12, tall * 2));
+  if (state === 'play' && bagging()) emptyBag(m);
+  if (state === 'play') {
+    while (police.length < copsWanted()) spawnCop();
+    updateCops(dt);
+  }
+  updatePower(dt); updateBooms(dt); updateCompost(dt); updatePlants(dt);
+  // particles
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .9; p.vy *= .9;
+    if (p.life <= 0) parts.splice(i, 1);
+  }
+  if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.classList.remove('show'); }
+  shake = Math.max(0, shake - dt);
+  pulse += dt;
+  const pct = cutCount / totalGrass;
+  if (state === 'play' && pct >= .85 && !hintShown) { hintShown = true; flash('Missed spots are marked in gold'); }
+  if (pct < .85) hintShown = false;
+  if (state === 'play' && !freeMow && pct >= GOAL) finish();
+  audioTick(tall / Math.max(dt, .001) * .02);
+}
+
+// ---------- render ----------
+
+
+// ---------- 3D scene ----------
+// World units are inches. Game x is world x, game y is world z, and up is world y.
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const phone = matchMedia('(pointer:coarse)').matches;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog('#cfe6ee', 1500, 4200);
+{ // sky gradient
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const s = c.getContext('2d'), gr = s.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#4f9fd6'); gr.addColorStop(.6, '#cfe6ee'); s.fillStyle = gr; s.fillRect(0, 0, 2, 256);
+  scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace;
+}
+scene.add(new THREE.HemisphereLight('#e4f2ff', '#6d7f4a', 1.7));
+const sun = new THREE.DirectionalLight('#fff0d0', 2.5);
+sun.position.set(W / 2 - 420, 720, H / 2 - 360); sun.target.position.set(W / 2, 0, H / 2); sun.castShadow = true;
+sun.shadow.mapSize.setScalar(phone ? 1024 : 2048); sun.shadow.normalBias = 1.5;
+Object.assign(sun.shadow.camera, { left: -680, right: 680, top: 620, bottom: -620, near: 50, far: 1900 });
+scene.add(sun, sun.target);
+
+const world = new THREE.Group(); scene.add(world); // everything that belongs to the current yard
+const mats = new Map();
+function mat(color, extra) { // plain colors are shared
+  if (extra || typeof color !== 'string') return new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
+  if (!mats.has(color)) mats.set(color, new THREE.MeshLambertMaterial({ color, flatShading: true }));
+  return mats.get(color);
+}
+function mesh(geo, material, x = 0, y = 0, z = 0, parent = world) {
+  const o = new THREE.Mesh(geo, typeof material === 'string' ? mat(material) : material); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o;
+}
+// box given by its center on the ground plane, its bottom height and its size
+const box = (parent, material, x, y0, z, w, h, d) => mesh(new THREE.BoxGeometry(w, h, d), material, x, y0 + h / 2, z, parent);
+const hslColor = ([h, s, l]) => new THREE.Color().setHSL(h / 360, s / 100, l / 100, THREE.SRGBColorSpace);
+// three.js reads hsl() only with commas
+const cssColor = (out, s) => out.setStyle(s.startsWith('hsl(') ? s.replace(/ /g, ',') : s);
+
+// ---------- lawn ----------
+// One texel per grass cell: red is the state (0 bare, .5 tall, 1 cut), green the stripe shade, blue random tint.
+// The ground and every tuft read it, so cutting a cell is one small write.
+const cellData = new Uint8Array(N * 4), cellTex = new THREE.DataTexture(cellData, GW, GH);
+const lawn = {
+  uCells: { value: cellTex }, uTime: { value: 0 }, uHint: { value: 0 },
+  uDark: { value: new THREE.Color() }, uLight: { value: new THREE.Color() }, uCut: { value: new THREE.Color() },
+};
+function writeCell(k) {
+  cellData[k * 4] = cells[k] === 2 ? 255 : cells[k] === 1 ? 128 : 0;
+  cellData[k * 4 + 1] = cells[k] === 2 ? (stripe[k] * .5 + .5) * 255 : 128;
+  cellData[k * 4 + 2] = (jit[k] * .5 + .5) * 255;
+  cellTex.needsUpdate = true;
+}
+const LAWN_GLSL = `uniform sampler2D uCells; uniform float uTime, uHint; uniform vec3 uDark, uLight, uCut;
+  vec4 cellAt(vec2 p) { return texture2D(uCells, p / vec2(${W}., ${H}.)); }
+  vec3 cutColor(vec4 c) { return uCut * (1. + (c.g - .5) * .62 + (c.b - .5) * .12); }\n`;
+const groundTex = new THREE.CanvasTexture(grass);
+groundTex.colorSpace = THREE.SRGBColorSpace; groundTex.anisotropy = 8;
+const groundMat = new THREE.MeshLambertMaterial({ map: groundTex });
+groundMat.onBeforeCompile = s => {
+  Object.assign(s.uniforms, lawn);
+  s.vertexShader = 'varying vec2 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position.xz;');
+  s.fragmentShader = 'varying vec2 vP;\n' + LAWN_GLSL + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    vec4 cell = cellAt(vP + 1.6 * vec2(sin(vP.y * .9 + sin(vP.x * .3)), sin(vP.x * 1.1 + sin(vP.y * .4))));
+    float speck = fract(sin(dot(floor(vP * 1.4), vec2(12.9898, 78.233))) * 43758.5453);
+    if (cell.r > .75) diffuseColor.rgb = cutColor(cell) * (.88 + .2 * speck);
+    else if (cell.r > .25) diffuseColor.rgb = mix(uDark * (.75 + .4 * speck), vec3(.9, .55, .06), uHint * .6);`);
+};
+const groundGeo = new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2).translate(W / 2, 0, H / 2);
+mesh(groundGeo, groundMat, 0, 0, 0, scene).castShadow = false;
+
+const tuftMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+tuftMat.onBeforeCompile = s => {
+  Object.assign(s.uniforms, lawn);
+  s.vertexShader = 'varying vec3 vGrass;\n' + LAWN_GLSL + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vec2 root = vec2(instanceMatrix[3].x, instanceMatrix[3].z);
+    vec4 cell = cellAt(root); float isCut = step(.75, cell.r), up = position.y;
+    transformed.y *= mix(1., .17, isCut);
+    transformed.xz += up * up * (1. - isCut) * vec2(sin(uTime * 1.8 + root.x * .021 + root.y * .013), cos(uTime * 1.4 + root.y * .024)) * 1.3;
+    vec3 tall = mix(uDark, uLight, up * .85) * (1. + (cell.b - .5) * .35);
+    tall = mix(tall, vec3(1., .66, .1), uHint * up * .8);
+    vGrass = mix(tall, cutColor(cell) * (.88 + .28 * up), isCut);`);
+  // blades are lit as if they face straight up, so the lawn shades evenly
+  s.fragmentShader = 'varying vec3 vGrass;\n' + s.fragmentShader
+    .replace('#include <color_fragment>', 'diffuseColor.rgb = vGrass;')
+    .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+};
+function tuftGeometry(blades) { // blade width and droop follow the grass type
+  const pos = [], R = mulberry32(7), wide = .5 + G.width * .3, droop = G.clumpy ? 1.5 : 1;
+  for (let b = 0; b < blades; b++) {
+    const a = b / blades * 6.283 + R(), d = 1 + R() * 2.6, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const wx = -Math.sin(a) * wide, wz = Math.cos(a) * wide, lean = (1 + R() * 2.4) * droop, h = .7 + R() * .3;
+    const mx = x + Math.cos(a) * lean * .35, mz = z + Math.sin(a) * lean * .35, tx = x + Math.cos(a) * lean, tz = z + Math.sin(a) * lean;
+    const p = [[x - wx, 0, z - wz], [x + wx, 0, z + wz], [mx - wx * .8, h * .55, mz - wz * .8], [mx + wx * .8, h * .55, mz + wz * .8], [tx, h, tz]];
+    for (const i of [0, 1, 2, 2, 1, 3, 2, 3, 4]) pos.push(...p[i]);
+  }
+  const geo = new THREE.BufferGeometry(), normal = new Float32Array(pos.length); for (let i = 1; i < normal.length; i += 3) normal[i] = 1;
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  return geo;
+}
+// Tufts are grouped in 160in tiles so the ones off screen are skipped. Each tile is filled in layers,
+// so drawing fewer of them thins the lawn evenly.
+const TILE = 160, TUFT_LAYERS = phone ? 2 : 4; let tiles = [];
+function plantGrass() {
+  const geo = tuftGeometry(phone ? 5 : 6), R = mulberry32(99), byTile = new Map(), o = new THREE.Object3D(), tallness = clamp(G.len / 4, .8, 1.4);
+  for (let layer = 0; layer < TUFT_LAYERS; layer++) for (let k = 0; k < N; k++) {
+    if (cells[k] !== 1) continue;
+    const x = (k % GW + .06 + R() * .88) * CELL, z = ((k / GW | 0) + .06 + R() * .88) * CELL, id = (x / TILE | 0) + ',' + (z / TILE | 0);
+    if (!byTile.has(id)) byTile.set(id, []);
+    o.position.set(x, 0, z); o.rotation.y = R() * 6.283; const w = .85 + R() * .5, clump = G.clumpy ? .75 + .5 * Math.abs(Math.sin(x * .07) * Math.sin(z * .06 + x * .02)) : 1; o.scale.set(w, (6.5 + R() * 4) * tallness * clump, w); o.updateMatrix();
+    byTile.get(id).push(o.matrix.clone());
+  }
+  tiles = [...byTile.values()].map(ms => {
+    const t = new THREE.InstancedMesh(geo, tuftMat, ms.length); ms.forEach((mx, i) => t.setMatrixAt(i, mx));
+    t.receiveShadow = true; t.userData.full = ms.length; t.count = Math.ceil(ms.length * LEVELS[level].grass); world.add(t); return t;
+  });
+}
+
+// ---------- building blocks ----------
+// Many small shapes are merged into one mesh with painted corners, which keeps phones fast.
+const solid = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function mergeParts(list) { // list of { geo, color, tint }
+  const all = list.map(p => ({ ...p, geo: p.geo.index ? p.geo.toNonIndexed() : p.geo })), n = all.reduce((t, p) => t + p.geo.attributes.position.count, 0);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), tint = new Float32Array(n), c = new THREE.Color(); let at = 0;
+  for (const p of all) {
+    const count = p.geo.attributes.position.count, own = p.geo.attributes.color;
+    pos.set(p.geo.attributes.position.array, at * 3); if (p.geo.attributes.normal) nor.set(p.geo.attributes.normal.array, at * 3);
+    if (own) col.set(own.array, at * 3); else { c.set(p.color || '#ffffff'); for (let i = at; i < at + count; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; } }
+    tint.fill(p.tint || 0, at, at + count); at += count;
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [name, arr, size] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['tint', tint, 1]]) out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+  return out;
+}
+function live(parent, x = 0, y = 0, z = 0) { const q = new THREE.Group(); q.position.set(x, y, z); q.userData.live = true; parent.add(q); return q; } // a part that moves on its own
+function bake(root) { // merge the plain meshes under root, leaving moving parts and special materials alone
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), list = [], gone = [];
+  const walk = o => { for (const ch of o.children) {
+    if (ch.userData.live || ch.isInstancedMesh) continue;
+    if (ch.isMesh && ch.material.isMeshLambertMaterial && !ch.material.transparent && !ch.material.map) {
+      list.push({ geo: ch.geometry.clone().applyMatrix4(inv.clone().multiply(ch.matrixWorld)), color: ch.material.color }); gone.push(ch);
+    }
+    walk(ch);
+  } };
+  walk(root); if (!list.length) return;
+  for (const o of gone) { o.removeFromParent(); o.geometry.dispose(); }
+  mesh(mergeParts(list), solid, 0, 0, 0, root);
+}
+const UP = new THREE.Vector3(0, 1, 0);
+function limb(parent, color, r, a, b) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = mesh(new THREE.CapsuleGeometry(r, A.distanceTo(B), 2, 7), color, 0, 0, 0, parent);
+  m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, B.sub(A).normalize()); return m;
+}
+const drum = (parent, color, x, y, z, r, h, sides = 14) => mesh(new THREE.CylinderGeometry(r, r, h, sides), color, x, y, z, parent); // upright cylinder
+
+// ---------- places ----------
+// What each yard looks like and what lies past its fence.
+const PLACES = [
+  { around: 'town', street: true, fence: 'picket', wall: '#f0e2c4', roof: '#5d5a62' },
+  { around: 'town', fence: 'wood', wall: '#c3d3da', roof: '#6b4a3c' },
+  { around: 'woods', street: true, fence: 'rail', lake: true, wall: '#dfe6e2', roof: '#3f5a63' },
+  { around: 'town', street: true, corner: true, fence: 'picket', wall: '#d9b89a', roof: '#5a4338' },
+  { around: 'country', fence: 'rail', shed: '#a5402f' },
+  { around: 'town', fence: 'wood', wall: '#f3efe4', roof: '#a3563b' },
+  { around: 'town', street: true, fence: 'picket', wall: '#b9c9a8', roof: '#4b4f57' },
+  { around: 'country', fence: 'rail', wall: '#cdb795', roof: '#6a5a4a' },
+  { around: 'town', street: true, fence: 'iron', chapel: true, wall: '#f5f2ea', roof: '#4d5560' },
+  { around: 'town', street: true, fence: 'hedge' },
+  { around: 'country', street: 'dirt', fence: 'rail', wall: '#f4f1e8', roof: '#4e5a4c', barn: true },
+  { around: 'town', fence: 'link', dugout: true },
+  { around: 'country', fence: 'rail', wall: '#e8d9b8', roof: '#7a4638' },
+  { around: 'country', fence: 'link', shed: '#6f8f6a' },
+  { around: 'town', street: true, fence: 'picket', wall: '#d5c3b0', roof: '#5d544f' },
+  { around: 'town', fence: 'hedge', lights: true, shed: '#e9e4d6' },
+  { around: 'woods', fence: 'rail', cabin: true, wall: '#8a5c38', roof: '#3f4a3c' },
+  { around: 'town', street: true, fence: 'iron', fountain: true, wall: '#e9e2d2', roof: '#59626b' },
+  { around: 'woods', fence: 'rail' },
+  { around: 'town', street: true, fence: 'iron', estate: true, wall: '#efe6d3', roof: '#47525c' },
+];
+const canopies = [], fences = []; let ticks = []; // ticks: animated things in this yard
+
+function gable(color, x, y, z, w, h, d) { // roof prism, ridge along the longer side
+  if (d > w) { const m = gable(color, x, y, z, d, h, w); m.rotation.y = Math.PI / 2; return m; }
+  const a = w / 2, b = d / 2, p = [[-a, 0, b], [a, 0, b], [a, h, 0], [-a, h, 0], [-a, 0, -b], [a, 0, -b]];
+  const idx = [0, 1, 2, 0, 2, 3, 5, 4, 3, 5, 3, 2, 4, 0, 3, 1, 5, 2, 4, 5, 1, 4, 1, 0], geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(idx.flatMap(i => p[i]), 3)); geo.computeVertexNormals();
+  return mesh(geo, color, x, y, z);
+}
+const GLASS = '#5f93b4';
+function addWindow(x, z, face, side) { // face: outward direction; side: the wall runs along z
+  const put = (color, off, y, along, h, out) => side ? box(world, color, x + face * out, y, z + off, 4, h, along) : box(world, color, x + off, y, z + face * out, along, h, 4);
+  put('#ffffff', 0, 34, 40, 46, -1); put(GLASS, 0, 38, 32, 38, .5); put('#ffffff', 0, 56, 32, 2.5, 1.2); put('#ffffff', 0, 38, 2.5, 38, 1.2);
+}
+function addHouse(o, wall, roof, face = 1, kind = {}) { // face: which way the front looks along z
+  const cx = o.x + o.w / 2, cz = o.y + o.h / 2, front = cz + face * o.h / 2, top = kind.estate ? 130 : 100, hip = Math.min(66, o.h * .45);
+  box(world, wall, cx, 0, cz, o.w - 8, top, o.h - 8); box(world, '#8d8177', cx, 0, cz, o.w - 4, 9, o.h - 4);
+  gable(roof, cx, top, cz, o.w + 12, hip, o.h + 14); gable(wall, cx, top - .5, cz, o.w - 8, hip * .92, o.h - 8);
+  box(world, '#9a4a36', cx + o.w * .24, top + hip * .3, cz - face * o.h * .14, 24, hip * .95, 20);
+  if (kind.cabin) for (let y = 12; y < top; y += 11) { box(world, '#744b2c', cx, y, front - face * 3, o.w - 4, 3, 3); for (const s of [-1, 1]) box(world, '#744b2c', cx + s * (o.w / 2 - 3), y, cz, 3, 3, o.h - 4); }
+  box(world, '#ffffff', cx, 8, front - face * 3, 46, 80, 4); box(world, kind.cabin ? '#3f5b4a' : '#a8382b', cx, 8, front - face * 1.5, 36, 74, 4);
+  box(world, '#e9c44a', cx + 12, 42, front + face, 3, 3, 2); box(world, '#b8b3a6', cx, 0, front - face * 2, 56, 7, 4);
+  const room = o.w / 2 - 34, each = Math.max(0, Math.floor(room / 54));
+  for (let i = 0; i < each; i++) for (const s of [-1, 1]) addWindow(cx + s * (30 + room * (i + .5) / each), front - face * 2, face, false);
+  if (o.h > 100) for (const s of [-1, 1]) addWindow(cx + s * (o.w / 2 - 2), cz, s, true);
+  if (kind.estate) { // two storeys tall with columns
+    for (const x of [-34, 34]) mesh(new THREE.CylinderGeometry(5, 6, top, 10), '#ffffff', cx + x, top / 2, front - face * 2);
+    for (const x of [-34, 34]) box(world, '#ffffff', cx + x, 0, front - face * 3, 14, 6, 8);
+    box(world, '#ffffff', cx, top - 14, front - face * 3, o.w, 10, 8);
+  }
+}
+function addChapel(o, wall, roof) {
+  const cx = o.x + o.w / 2, cz = o.y + o.h / 2, front = o.y + o.h, top = 112;
+  box(world, wall, cx, 0, cz, o.w - 8, top, o.h - 8); box(world, '#8d8177', cx, 0, cz, o.w - 4, 10, o.h - 4);
+  gable(roof, cx, top, cz, o.w + 10, 84, o.h + 10); gable(wall, cx, top - .5, cz, o.w - 8, 78, o.h - 8);
+  box(world, wall, cx, 0, front - 32, 62, 214, 62); box(world, '#8d8177', cx, 140, front - 32, 66, 5, 66);
+  mesh(new THREE.ConeGeometry(48, 96, 4).rotateY(Math.PI / 4), roof, cx, 262, front - 32);
+  box(world, '#e9c44a', cx, 308, front - 32, 3, 32, 3); box(world, '#e9c44a', cx, 326, front - 32, 18, 3, 3);
+  box(world, '#6a4027', cx, 8, front - 1.5, 38, 76, 4); mesh(new THREE.CylinderGeometry(19, 19, 4, 16).rotateX(Math.PI / 2), '#6a4027', cx, 84, front - 1.5);
+  mesh(new THREE.CylinderGeometry(15, 15, 4, 16).rotateX(Math.PI / 2), '#d98a3a', cx, 178, front - 1); // round window
+  for (const s of [-1, 1]) {
+    const x = cx + s * (o.w / 2 - 3);
+    box(world, '#6a4027', x + s * 2, 8, 320, 4, 72, 34); // side doors meet the paths
+    [[-100, '#c2453c'], [-52, '#3f73b8'], [68, '#d9a53a'], [110, '#4c9a5b']].forEach(([dz, color]) => {
+      box(world, '#ffffff', x, 34, cz + dz, 4, 56, 28); box(world, color, x + s * 1.5, 38, cz + dz, 4, 48, 20); box(world, '#ffffff', x + s * 2.4, 60, cz + dz, 4, 2, 20);
+    });
+  }
+}
+function addShed(o, place) {
+  const cx = o.x + o.w / 2, cz = o.y + o.h / 2, face = cz > H / 2 ? -1 : 1, front = cz + face * o.h / 2;
+  if (place.dugout) { // open-fronted bench shelter
+    for (const x of [-1, 1]) box(world, '#5f7f9a', cx + x * (o.w / 2 - 4), 0, cz, 5, 58, o.h - 6);
+    box(world, '#5f7f9a', cx, 0, cz - o.h / 2 + 4, o.w - 6, 58, 5); box(world, '#2f4a63', cx, 58, cz, o.w + 4, 6, o.h + 6);
+    box(world, '#b98a52', cx, 14, cz - 6, o.w - 24, 4, 14); box(world, '#c9c4b6', cx, 0, cz, o.w, 2, o.h); return;
+  }
+  const barn = place.barn, wall = barn ? '#a5352a' : place.shed || '#8d6a49', top = barn ? 118 : 62, hip = barn ? 74 : 26, trim = '#f1ece0';
+  box(world, wall, cx, 0, cz, o.w - 6, top, o.h - 6); gable(barn ? '#54504e' : '#5a4a42', cx, top, cz, o.w + 8, hip, o.h + 8); gable(wall, cx, top - .5, cz, o.w - 6, hip * .92, o.h - 6);
+  for (let x = o.x + 14; x < o.x + o.w - 6; x += 14) box(world, trim, x, 4, front - face * 3, 1, top - 8, 1.6);
+  const w = barn ? 96 : Math.min(38, o.w * .45), h = barn ? 88 : 48;
+  box(world, trim, cx, 0, front - face * 2.5, w + 6, h + 3, 4); box(world, barn ? '#8d2b22' : '#5f4630', cx, 0, front - face * 1.5, w, h, 4); box(world, trim, cx, 0, front - face * .8, 2.5, h, 4);
+  if (barn) for (const s of [-1, 1]) for (const t of [-1, 1]) { const b = box(world, trim, cx + s * w / 4, h / 2 - 2, front - face * .8, 4, 4, 4); b.geometry.dispose(); b.geometry = new THREE.BoxGeometry(4, Math.hypot(w / 2, h) - 6, 4); b.rotation.z = t * Math.atan2(w / 2, h); b.position.y = h / 2; }
+}
+function addTree(t, i) {
+  const o = t.o, R = mulberry32(i * 31 + 3), h = 70 + Math.min(40, o.r * .2);
+  const bark = mat('#6b4a33', { transparent: true }), leaves = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true });
+  mesh(new THREE.CylinderGeometry(o.tr * .7, o.tr * 1.15, h + 40, 9), bark, o.x, (h + 40) / 2, o.y);
+  const parts = t.blobs.map((b, n) => ({ color: hslColor([b.h - 14, 42, b.l + 9]),
+    geo: new THREE.IcosahedronGeometry(b.r, 1).rotateX(b.x).rotateY(b.y).translate(b.x, h + b.r * .75 + (n === 0 ? o.r * .55 : R() * o.r * .5), b.y) }));
+  if (levelIdx === 4) for (let n = 0; n < 26; n++) { const a = R() * 6.283, d = o.r * (.55 + R() * .4); parts.push({ color: '#d5322c', geo: new THREE.IcosahedronGeometry(3.6, 0).translate(Math.cos(a) * d, h + R() * o.r * .9, Math.sin(a) * d) }); } // apples
+  mesh(mergeParts(parts), leaves, o.x, 0, o.y);
+  canopies.push({ o, leaves, op: 1, bark });
+}
+
+// ---------- water ----------
+function waterMat(deep, shallow) {
+  const m = new THREE.MeshLambertMaterial(), uDeep = { value: new THREE.Color(deep) }, uShallow = { value: new THREE.Color(shallow) };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uTime: lawn.uTime, uDeep, uShallow });
+    s.vertexShader = 'varying vec2 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = (modelMatrix * vec4(position, 1.)).xz;');
+    s.fragmentShader = 'varying vec2 vP; uniform float uTime; uniform vec3 uDeep, uShallow;\n' + s.fragmentShader.replace('#include <color_fragment>', `
+      vec2 q = vP * .055;
+      float w = sin(q.x + uTime * .9 + sin(q.y * 1.7 + uTime * .6)) + sin(q.y * 1.3 - uTime * .7 + sin(q.x * 1.9 + uTime * .4));
+      diffuseColor.rgb = mix(uDeep, uShallow, .5 + .25 * w) + smoothstep(1.5, 1.95, w) * .3;`);
+  };
+  return m;
+}
+const pondWater = waterMat('#1d5876', '#4a9ab8'), poolWater = waterMat('#2f9fc4', '#7fdcea');
+function addWater(geo, material, x, y, z) { const m = mesh(geo.rotateX(-Math.PI / 2), material, x, y, z); m.castShadow = false; m.userData.live = true; }
+function addPool(o) {
+  const cx = o.x + o.w / 2, cz = o.y + o.h / 2;
+  addWater(new THREE.PlaneGeometry(o.w, o.h), poolWater, cx, 2, cz);
+  for (const s of [-1, 1]) { box(world, '#e4e0d4', cx, 0, cz + s * (o.h / 2 + 3), o.w + 12, 5, 7); box(world, '#e4e0d4', cx + s * (o.w / 2 + 3), 0, cz, 7, 5, o.h + 12); }
+  for (const dx of [-26, -14]) { limb(world, '#d5dadd', 1.1, [o.x + o.w + dx, 0, o.y - 5], [o.x + o.w + dx, 20, o.y - 1]); limb(world, '#d5dadd', 1.1, [o.x + o.w + dx, 20, o.y - 1], [o.x + o.w + dx, 2, o.y + 9]); }
+  const ring = live(world, o.x + o.w * .3, 4, cz); mesh(new THREE.TorusGeometry(15, 5, 7, 18).rotateX(Math.PI / 2), '#f2695c', 0, 0, 0, ring);
+  for (let i = 0; i < 4; i++) { const m = mesh(new THREE.TorusGeometry(15, 5.3, 7, 4, .4).rotateX(Math.PI / 2), '#ffffff', 0, 0, 0, ring); m.rotation.y = i * Math.PI / 2; } bake(ring);
+  ticks.push(t => { ring.position.set(o.x + o.w * (.45 + .25 * Math.sin(t * .13)), 4 + Math.sin(t * 1.3) * .6, cz + o.h * .18 * Math.sin(t * .21)); ring.rotation.y = t * .1; });
+}
+function addPond(o, i) {
+  const R = mulberry32(i * 17 + 9);
+  addWater(new THREE.CircleGeometry(o.r - 1, 40), pondWater, o.x, 1.5, o.y);
+  const n = Math.round(o.r * .36) + 6;
+  for (let k = 0; k < n; k++) { const a = k / n * 6.283, r = o.r * .11 + 1 + R() * 3; const m = mesh(new THREE.IcosahedronGeometry(Math.min(r, 13), 0), k % 2 ? '#9a9186' : '#857d72', o.x + Math.cos(a) * (o.r - 4), 1.5, o.y + Math.sin(a) * (o.r - 4)); m.rotation.set(R() * 3, R() * 3, 0); m.scale.y = .7; }
+  for (let k = 0; k < 7; k++) { const a = R() * 6.283, d = o.r * (.35 + R() * .4), r = 6 + R() * 5; const m = mesh(new THREE.CylinderGeometry(r, r, .8, 12, 1, false, 0, 5.7), '#4a9440', o.x + Math.cos(a) * d, 2.4, o.y + Math.sin(a) * d); m.rotation.y = R() * 6; if (k % 3 === 0) mesh(new THREE.IcosahedronGeometry(3, 0), '#f3a9c6', m.position.x, 4.4, m.position.z); }
+  for (let c = 0; c < 3; c++) { const a = R() * 6.283; for (let k = 0; k < 7; k++) { // cattails
+    const x = o.x + Math.cos(a + (R() - .5) * .35) * o.r * (.8 + R() * .1), z = o.y + Math.sin(a + (R() - .5) * .35) * o.r * (.8 + R() * .1), h = 26 + R() * 18;
+    limb(world, '#5f8f3c', .8, [x, 0, z], [x + (R() - .5) * 6, h, z + (R() - .5) * 6]); if (k % 2) mesh(new THREE.CylinderGeometry(1.7, 1.7, 8, 6), '#6b4426', x, h, z);
+  } }
+}
+function addFountain(o) {
+  const stone = '#cfc9bb', side = new THREE.CylinderGeometry(o.r, o.r, 15, 32, 1, true), rim = new THREE.TorusGeometry(o.r - 2, 4, 6, 36).rotateX(Math.PI / 2);
+  mesh(side, stone, o.x, 7.5, o.y); mesh(rim, '#ddd8cc', o.x, 15, o.y); addWater(new THREE.CircleGeometry(o.r - 3, 36), pondWater, o.x, 11, o.y);
+  mesh(new THREE.CylinderGeometry(6, 9, 40, 10), stone, o.x, 20, o.y); mesh(new THREE.CylinderGeometry(27, 9, 8, 20), stone, o.x, 40, o.y); mesh(new THREE.CylinderGeometry(4, 5, 24, 10), stone, o.x, 54, o.y); mesh(new THREE.CylinderGeometry(13, 5, 6, 16), stone, o.x, 67, o.y);
+  const n = 110, drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.5, 0), mat('#d6f1fa', { emissive: '#3f6f80' }), n), q = new THREE.Object3D(); drops.frustumCulled = false; world.add(drops);
+  ticks.push(t => { for (let i = 0; i < n; i++) { const f = (t * .8 + i * .618) % 1, a = i * 2.4, low = i % 2, reach = low ? 24 + f * 22 : f * 22; q.position.set(o.x + Math.cos(a) * reach, (low ? 44 : 72) + (low ? 14 : 62) * f - (low ? 50 : 96) * f * f, o.y + Math.sin(a) * reach); q.scale.setScalar(1.2 - f * .5); q.updateMatrix(); drops.setMatrixAt(i, q.matrix); } drops.instanceMatrix.needsUpdate = true; });
+}
+
+// ---------- fences and surroundings ----------
+function addFence(style, x, z, len, turn, out) { // out: true when a camera at (x, z) is on the far side of this fence
+  const push = (turn ? x < 0 : z < 0) ? -2 : 2; // outward
+  const kinds = {
+    picket: () => { const shape = new THREE.Shape([[-3.6, 0], [3.6, 0], [3.6, 34], [0, 39], [-3.6, 34]].map(p => new THREE.Vector2(...p))); return { geo: new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false }), step: 11, color: '#f4f1e8', rails: [9, 25] }; },
+    wood: () => ({ geo: new THREE.BoxGeometry(10.2, 58, 1.8).translate(0, 29, 0), step: 11, color: '#b48a5a', rails: [10, 44] }),
+    rail: () => ({ geo: new THREE.BoxGeometry(5, 40, 5).translate(0, 20, 0), step: 80, color: '#8a6f4f', rails: [12, 28] }),
+    iron: () => ({ geo: new THREE.ConeGeometry(1.2, 50, 4).translate(0, 25, 0), step: 9, color: '#2a2e33', rails: [6, 36] }),
+    hedge: () => ({ geo: new THREE.IcosahedronGeometry(15, 1).scale(1, 1.5, .9).translate(0, 19, push * 4.5), step: 16, color: '#3f7434', rails: [] }),
+    link: () => ({ geo: new THREE.CylinderGeometry(1.8, 1.8, 56, 6).translate(0, 28, 0), step: 80, color: '#b9c0c4', rails: [54], net: true }),
+  };
+  const f = kinds[style](), side = live(world), n = Math.floor(len / f.step) + 1, posts = new THREE.InstancedMesh(f.geo, mat(f.color), n), o = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { const at = i * len / (n - 1); o.position.set(x + (turn ? 0 : at), 0, z + (turn ? at : 0)); o.rotation.y = turn * Math.PI / 2; o.updateMatrix(); posts.setMatrixAt(i, o.matrix); }
+  posts.castShadow = posts.receiveShadow = true; side.add(posts);
+  for (const y of f.rails) turn ? box(side, f.color, x + push, y, H / 2, 2, 4, H) : box(side, f.color, W / 2, y, z + push, W + 10, 4, 2);
+  if (f.net) { const net = mesh(new THREE.PlaneGeometry(len, 54), mat('#c8d0d4', { transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false }), turn ? x : W / 2, 27, turn ? H / 2 : z, side); net.rotation.y = turn * Math.PI / 2; net.castShadow = false; }
+  fences.push({ side, out });
+}
+function addSurroundings(place, i) { // everything past the fence is only for looks
+  const R = mulberry32(i * 53 + 5), town = place.around === 'town', woods = place.around === 'woods', taken = [];
+  mesh(new THREE.CircleGeometry(4500, 40).rotateX(-Math.PI / 2), woods ? '#5a8040' : town ? '#6f9c4a' : '#86a552', W / 2, -3, H / 2).castShadow = false;
+  if (place.street) {
+    const dirt = place.street === 'dirt'; taken.push([-9999, H, 9999, H + 230]);
+    if (!dirt) box(world, '#c9c4b6', W / 2, -3, H + 6, W + 5000, 5, 12);
+    box(world, dirt ? '#a98f68' : '#55585c', W / 2, -4, H + 112, 7000, dirt ? 1.8 : 2.5, dirt ? 130 : 200);
+    if (!dirt) for (let x = -1800; x < 2800; x += 120) box(world, '#e8d27a', x, -4, H + 112, 56, 2.8, 5);
+    if (place.corner) { taken.push([W, -9999, W + 230, 9999]); box(world, '#c9c4b6', W + 6, -3, H / 2 - 900, 12, 5, H + 1800); box(world, '#55585c', W + 112, -4, -1500, 200, 2.6, 4260); for (let z = -1800; z < H; z += 120) box(world, '#e8d27a', W + 112, -4, z, 5, 2.9, 56); }
+  }
+  if (place.lake) { addWater(new THREE.CircleGeometry(900, 48), pondWater, W + 1080, -1.2, 120); mesh(new THREE.CircleGeometry(935, 48).rotateX(-Math.PI / 2), '#cdbb8c', W + 1080, -2, 120).castShadow = false; taken.push([W + 60, -900, W + 2100, H]); }
+  if (town) {
+    const walls = ['#b9cdd6', '#e3b99a', '#d9d3c8', '#c5d3b2', '#e6d59f', '#cfc0d2'], roofs = ['#5a4338', '#49545a', '#7a4638', '#514a55'];
+    const lots = [[-60, H + 400, -1], [430, H + 420, -1], [920, H + 400, -1], [-840, 20, 1], [-40, -700, 1], [500, -720, 1], [1000, -690, 1]]; if (!place.corner) lots.push([W + 480, 10, 1]);
+    lots.forEach(([x, y, face], n) => { const o = { x, y, w: 320 + R() * 60, h: 170 + R() * 30 }; addHouse(o, walls[(n + i) % 6], roofs[(n + i) % 4], face); taken.push([x - 90, y - 90, x + o.w + 90, y + o.h + 90]); });
+  }
+  if (place.around === 'country') { // striped fields, hay bales and a silo
+    [[-1500, -900, '#c9b45a'], [1250, -500, '#93ad4e'], [200, -1700, '#d3bd68'], [1350, 700, '#a9b65a']].forEach(([x, z, c]) => {
+      taken.push([x, z, x + 900, z + 700]); for (let k = 0; k < 14; k++) box(world, k % 2 ? c : '#8f9a48', x + 450, -3, z + 25 + k * 50, 900, 2 + k % 2, 50);
+    });
+    for (let k = 0; k < 9; k++) mesh(new THREE.CylinderGeometry(24, 24, 40, 12).rotateX(Math.PI / 2), '#d8bf6a', -1350 + R() * 700, 21, -820 + R() * 560);
+    drum(world, '#c4ccd1', 1080, 150, -760, 62, 300, 16); mesh(new THREE.SphereGeometry(62, 14, 6, 0, 6.3, 0, 1.57), '#9fabb3', 1080, 300, -760); taken.push([900, -900, 1240, -600]);
+  }
+  if (!town) for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + R() * .4, r = 700 + R() * 500; mesh(new THREE.IcosahedronGeometry(r, 2), woods ? '#5c8450' : '#7fa05a', W / 2 + Math.cos(a) * 3900, -r * .1, H / 2 + Math.sin(a) * 3900).scale.y = .32; }
+  // trees: instanced, kept clear of the space the chase camera needs
+  const spots = [], want = woods ? 190 : town ? 60 : 46;
+  for (let t = 0; t < 3000 && spots.length < want; t++) {
+    const a = R() * 6.283, d = 700 + Math.pow(R(), woods ? 1.3 : .8) * 1900, x = W / 2 + Math.cos(a) * d * 1.15, z = H / 2 + Math.sin(a) * d, off = Math.hypot(Math.max(-x, 0, x - W), Math.max(-z, 0, z - H));
+    if (off < 330 || taken.some(q => x > q[0] - 70 && z > q[1] - 70 && x < q[2] + 70 && z < q[3] + 70)) continue; spots.push([x, z, 60 + R() * 65, R() < (woods ? .6 : .15)]);
+  }
+  const o = new THREE.Object3D(), c = new THREE.Color(), kinds = [spots, spots.filter(s => !s[3]), spots.filter(s => s[3])];
+  [new THREE.CylinderGeometry(9, 14, 110, 6).translate(0, 55, 0), new THREE.IcosahedronGeometry(1, 1).scale(1, 1.15, 1), mergeParts([0, 1, 2].map(k => ({ geo: new THREE.ConeGeometry(1 - k * .24, 1.5, 7).translate(0, k * .85, 0) })))].forEach((geo, k) => {
+    const list = kinds[k]; if (!list.length) return; const m = new THREE.InstancedMesh(geo, mat('#ffffff', {}), list.length); m.frustumCulled = false; world.add(m);
+    list.forEach(([x, z, r], n) => { o.position.set(x, k === 0 ? 0 : k === 1 ? 95 + r * .7 : 40 + r * .7, z); o.rotation.y = n; k === 0 ? o.scale.setScalar(1) : k === 1 ? o.scale.setScalar(r) : o.scale.set(r * .85, r, r * .85); o.updateMatrix(); m.setMatrixAt(n, o.matrix); m.setColorAt(n, k === 0 ? c.set('#6b4a33') : c.copy(hslColor(k === 1 ? [96 + n % 30, 36, 28 + n % 9] : [138 + n % 14, 32, 21 + n % 8]))); });
+  });
+  const back = (x, z) => z < 0, front = (x, z) => z > H, left = x => x < 0, right = x => x > W;
+  addFence(place.fence, 0, -5, W, 0, back); addFence(place.fence, -5, 0, H, 1, left);
+  if (!place.corner) addFence(place.fence, W + 5, 0, H, 1, right); if (!place.street) addFence(place.fence, 0, H + 5, W, 0, front);
+  if (place.lights) for (const [z, side] of [[-14, back], [H + 14, front]]) { // party lights along the hedge
+    const g3 = live(world); for (let x = 0; x <= W; x += 160) { drum(g3, '#6b4a33', x, 45, z, 2.4, 90, 6); if (x < W) for (let k = 1; k < 8; k++) { const u = k / 8; mesh(new THREE.IcosahedronGeometry(3.2, 0), ['#ffd86b', '#ff8f7a', '#8fd4ff', '#b8f08a'][k % 4], x + u * 160, 88 - Math.sin(u * Math.PI) * 20, z, g3); } }
+    bake(g3); fences.push({ side: g3, out: side });
+  }
+}
+let binHeap, binRing;
+function addBin() {
+  const wood = '#9a6b42', { cx, cy, w, h } = compost;
+  box(world, '#3a2a1a', cx, 0, cy, w - 8, 6, h - 8);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(world, wood, cx + sx * (w / 2 - 3), 0, cy + sz * (h / 2 - 3), 5, 38, 5);
+  for (const y of [4, 15, 26]) for (const s of [-1, 1]) { box(world, wood, cx, y, cy + s * (h / 2 - 2), w, 7, 2); box(world, wood, cx + s * (w / 2 - 2), y, cy, 2, 7, h); }
+  const sign = document.createElement('canvas'); sign.width = 256; sign.height = 64; const s = sign.getContext('2d');
+  s.fillStyle = '#f1e7cf'; s.fillRect(0, 0, 256, 64); s.fillStyle = '#4a3018'; s.font = 'bold 44px sans-serif'; s.textAlign = 'center'; s.fillText('COMPOST', 128, 48);
+  const map = new THREE.CanvasTexture(sign); map.colorSpace = THREE.SRGBColorSpace; const face = cy > H / 2 ? -1 : 1;
+  const board = mesh(new THREE.PlaneGeometry(48, 12), new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }), cx, 24, cy + face * (h / 2 + .6)); if (face < 0) board.rotation.y = Math.PI;
+  binHeap = mesh(new THREE.SphereGeometry(1, 14, 7), mat('#6b4a24', {}), cx, 4, cy); binHeap.userData.live = true;
+  binRing = mesh(new THREE.TorusGeometry(48, 2.5, 6, 4).rotateX(Math.PI / 2).rotateY(Math.PI / 4), new THREE.MeshBasicMaterial({ color: '#f2c14e', transparent: true }), cx, 38, cy); binRing.castShadow = false;
+}
+function addBedEdge(o) {
+  if (o.t === 'bedc') { mesh(new THREE.TorusGeometry(o.r - 1, 1.8, 5, Math.round(o.r)).rotateX(Math.PI / 2), '#8f8578', o.x, 1, o.y); return; }
+  for (const s of [0, 1]) { box(world, '#7d5a3a', o.x + o.w / 2, 0, o.y + 1.2 + s * (o.h - 2.4), o.w, 3, 2.4); box(world, '#7d5a3a', o.x + 1.2 + s * (o.w - 2.4), 0, o.y + o.h / 2, 2.4, 3, o.h); }
+}
+
+// ---------- flowers, weeds and garden plants ----------
+// Shapes are lists of { geo, color, tint }. Parts with a tint take the color of the single flower they belong to.
+const ball = (x, y, z, r, color, tint, sx = 1, sy = 1, sz = 1, d = 0) => ({ geo: (d ? new THREE.IcosahedronGeometry(r, d) : new THREE.OctahedronGeometry(r, 0)).scale(sx, sy, sz).translate(x, y, z), color, tint });
+const petal = (a, dist, len, wid, lift, y, color, tint) => ({ geo: new THREE.OctahedronGeometry(1, 0).scale(len, .1, wid).translate(dist, 0, 0).rotateZ(lift).rotateY(a).translate(0, y, 0), color, tint });
+function stick(a, b, r, color) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), geo = new THREE.CylinderGeometry(r * .8, r, d.length(), 5); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize())); A.add(B).multiplyScalar(.5); return { geo: geo.translate(A.x, A.y, A.z), color }; }
+const ring = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * 6.283, i)).flat();
+const stem = (h, c = '#3f8a35') => [stick([0, 0, 0], [0, h, 0], .07, c), petal(.4, .45, .5, .2, .5, h * .25, c), petal(3.3, .45, .5, .2, .6, h * .4, c)];
+const BLOOMS = { // sized for a flower of radius 1
+  'forget-me-not': () => [...stem(1.2), ...ring(6, (a, i) => { const x = Math.cos(a) * .6, z = Math.sin(a) * .6, y = 1.3 + (i % 3) * .2; return [ball(x, y, z, .36, 0, 1, 1, .45, 1, 1), ball(x, y + .15, z, .12, '#ffe066')]; })],
+  daisy: () => [...stem(2.1), ...ring(10, a => petal(a, .62, .42, .17, .12, 2.15, 0, 1)), ball(0, 2.2, 0, .32, '#f2c230', 0, 1, .6, 1, 1)],
+  pansy: () => [...stem(1.4), petal(.6, .4, .5, .45, .5, 1.5, 0, 1), petal(-.6, .4, .5, .45, .5, 1.5, 0, 1), ...[2.1, 3.14, 4.2].map(a => petal(a, .4, .5, .42, .2, 1.5, '#f3d23c')), ball(0, 1.58, 0, .24, '#2a1640', 0, 1, .5, 1)],
+  marigold: () => [...stem(1.7), ball(0, 1.8, 0, .88, 0, .82, 1, .5, 1, 1), ...ring(9, a => ball(Math.cos(a) * .5, 2.02, Math.sin(a) * .5, .28, 0, 1)), ball(0, 2.2, 0, .3, '#c4520b')],
+  tulip: () => [...stem(2.4), ...ring(6, (a, i) => ({ geo: new THREE.OctahedronGeometry(1, 0).scale(.2, .72, .42).rotateZ(-.12).translate(.42, 3, 0).rotateY(a), tint: i % 2 ? 1 : .8 })), petal(1.4, .5, 1, .26, 1, .3, '#3d7f38'), petal(4.4, .5, 1, .26, 1, .3, '#3d7f38')],
+  poppy: () => [...stem(2.6, '#5c8a45'), ...ring(5, (a, i) => petal(a, .5, .56, .5, .42, 2.6, 0, i % 2 ? 1 : .85)), ball(0, 2.75, 0, .26, '#1a1414')],
+  rose: () => [...stem(1.9, '#2f6432'), ball(0, 2.35, 0, .55, 0, .8, 1, .9, 1, 1), ...ring(6, a => ({ geo: new THREE.OctahedronGeometry(1, 0).scale(.16, .5, .46).rotateZ(-.35).translate(.6, 2.3, 0).rotateY(a), tint: 1 })), ball(.4, .9, .3, .5, '#2f6432', 0, 1, .7, 1), ball(-.4, 1.1, -.2, .45, '#2a5a2c', 0, 1, .7, 1)],
+  lavender: () => ring(7, (a, i) => { const x = Math.cos(a) * .5, z = Math.sin(a) * .5, h = 2 + (i % 3) * .3; return [stick([x * .3, 0, z * .3], [x, h, z], .06, '#6d8f58'), ball(x * 1.05, h + .1, z * 1.05, .22, 0, i % 2 ? 1 : .85, 1, 2.8, 1)]; }),
+  sunflower: () => [stick([0, 0, 0], [0, 3.6, 0], .09, '#4d8036'), petal(.6, .5, .55, .32, .3, 1.4, '#3e6b2a'), petal(3.6, .5, .55, .32, .3, 2, '#3e6b2a'), ...ring(14, a => petal(a, .78, .34, .15, .15, 3.6, 0, 1)), ball(0, 3.64, 0, .5, '#5b3a14', 0, 1, .4, 1, 1)],
+  hydrangea: () => [ball(0, .8, 0, .85, '#2f6a32', 0, 1, .8, 1, 1), ...ring(8, (a, i) => ball(Math.cos(a) * .55, 1.45, Math.sin(a) * .55, .36, 0, i % 2 ? 1 : .85, 1, .8, 1)), ...ring(4, a => ball(Math.cos(a) * .26, 1.75, Math.sin(a) * .26, .34, 0, 1.08))],
+};
+const bloomMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+bloomMat.onBeforeCompile = s => { s.vertexShader = 'attribute float tint;\n' + s.vertexShader.replace('#include <color_vertex>', 'vColor.rgb = tint > 0. ? instanceColor * tint : color;'); };
+let blooms = [], shownLost = -1;
+function addFlowers() {
+  blooms = []; const c = new THREE.Color();
+  for (const sp of SPECIES) {
+    const list = flowers.map((f, i) => i).filter(i => flowers[i].sp === sp); if (!list.length) continue;
+    const m = new THREE.InstancedMesh(mergeParts(BLOOMS[sp.name]()), bloomMat, list.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+    list.forEach((i, n) => m.setColorAt(n, cssColor(c, flowers[i].c))); world.add(m); blooms.push({ m, list });
+  }
+}
+function updateFlowers() {
+  if (shownLost === flowersLost) return; shownLost = flowersLost;
+  const o = new THREE.Object3D();
+  for (const { m, list } of blooms) { list.forEach((i, n) => { const f = flowers[i]; o.position.set(f.x, 0, f.y); o.rotation.y = f.rot; o.scale.setScalar(f.alive ? f.r * 1.1 : 0); o.updateMatrix(); m.setMatrixAt(n, o.matrix); }); m.instanceMatrix.needsUpdate = true; }
+}
+// Weeds read the lawn like the grass does: cutting a cell drops the flower heads (tinted parts) and flattens the leaves.
+const weedMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+weedMat.onBeforeCompile = s => {
+  s.uniforms.uCells = lawn.uCells;
+  s.vertexShader = `attribute float tint; uniform sampler2D uCells;\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (texture2D(uCells, instanceMatrix[3].xz / vec2(${W}., ${H}.)).r > .75) transformed *= tint > 0. ? vec3(0.) : vec3(1., .16, 1.);`);
+};
+const WEEDS = [null,
+  () => [...ring(6, a => petal(a, 2.6, 2.8, .9, .5, .5, '#4f7a34')), { ...stick([0, 0, 0], [0, 10.5, 0], .35, '#7fa04a'), tint: 1 }, ball(0, 11, 0, 2.5, '#f7c81e', 1, 1, .6, 1, 1)],
+  () => [...ring(6, a => petal(a, 2.6, 2.8, .9, .5, .5, '#4f7a34')), { ...stick([0, 0, 0], [0, 12, 0], .35, '#8fa85a'), tint: 1 }, ball(0, 13, 0, 2.7, '#f4f4ee', 1, 1, 1, 1, 1)],
+  () => [...[[0, 0], [3, 1.6], [-2.4, 2.2]].flatMap(([x, z], n) => ring(3, a => ball(x + Math.cos(a + n) * 1.5, 7.5 + n * .8, z + Math.sin(a + n) * 1.5, 1.5, n % 2 ? '#5fa04a' : '#4f9040', 0, 1, .25, 1))), ball(1, 9.6, 0, 1.3, '#f3efe4', 1)],
+  () => [...ring(5, a => petal(a, 3, 3.4, 1.7, .55, .5, '#4d7a3c')), { ...stick([0, 0, 0], [1, 12, 1], .4, '#8a8350'), tint: 1 }, ball(1, 12, 1, .9, '#6f6338', 1, 1, 2.6, 1)],
+];
+function addWeeds() {
+  const o = new THREE.Object3D();
+  for (let t = 1; t < WEEDS.length; t++) {
+    const list = []; for (let k = 0; k < N; k++) if (cells[k] && weed[k] === t) list.push(k); if (!list.length) continue;
+    const m = new THREE.InstancedMesh(mergeParts(WEEDS[t]()), weedMat, list.length), R = mulberry32(t * 71); m.frustumCulled = false; m.receiveShadow = true; world.add(m);
+    list.forEach((k, n) => { o.position.set((k % GW + .5) * CELL + (R() - .5) * 3, 0, ((k / GW | 0) + .5) * CELL + (R() - .5) * 3); o.rotation.y = R() * 6; o.scale.setScalar(.8 + R() * .4); o.updateMatrix(); m.setMatrixAt(n, o.matrix); });
+  }
+}
+const bush = (n, r, h, size, colors, seed) => { const R = mulberry32(seed); return Array.from({ length: n }, (_, i) => { const a = i * 2.4, d = Math.sqrt((i + .5) / n) * r; return ball(Math.cos(a) * d, h * (.35 + R() * .6), Math.sin(a) * d, size * (.8 + R() * .4), colors[i % colors.length], 0, 1, .85, 1, 1); }); };
+const fruit = (n, r, y0, y1, size, colors, sx = 1, sy = 1) => ring(n, (a, i) => ball(Math.cos(a) * r, y0 + (y1 - y0) * ((i * .618) % 1), Math.sin(a) * r, size, colors[i % colors.length], 0, sx, sy, sx, 1));
+const GARDEN = { // in inches: [leaves, what shows when ripe]
+  Tomato: () => [[stick([0, 0, 0], [0, 38, 0], .9, '#9a7748'), ...bush(12, 9, 34, 6, ['#2f6b2a', '#3d7f33'], 3)], fruit(8, 12.5, 9, 30, 2.9, ['#e2382c', '#e2382c', '#f07a2a'])],
+  Pepper: () => [bush(9, 7, 22, 5.5, ['#2c6a2e', '#3a8138'], 4), fruit(6, 10, 8, 17, 2.1, ['#d62828', '#f2b705', '#48a045'], 1, 1.7)],
+  Corn: () => [ring(3, a => { const x = Math.cos(a) * 6, z = Math.sin(a) * 6; return [stick([x, 0, z], [x, 54, z], 1, '#7dae4f'), ...ring(6, (b, i) => ({ geo: new THREE.OctahedronGeometry(1, 0).scale(9, .3, 1.5).translate(8, 0, 0).rotateZ(.45 - i * .04).rotateY(b * 2).translate(x, 10 + i * 6.5, z), color: i % 2 ? '#6aa84f' : '#7dbb5a' }))]; }), ring(3, a => { const x = Math.cos(a) * 6, z = Math.sin(a) * 6; return [ball(x * 1.4, 32, z * 1.4, 2.3, '#f2d16b', 0, 1, 2.4, 1, 1), ball(x, 58, z, 1.6, '#d8b25a', 0, 1, 3.4, 1)]; })],
+  Pumpkin: () => [ring(9, (a, i) => [stick([0, 1, 0], [Math.cos(a) * 14, 5, Math.sin(a) * 14], .7, '#5a8a3a'), ball(Math.cos(a) * (10 + i % 3 * 4), 7 + i % 2 * 2, Math.sin(a) * (10 + i % 3 * 4), 5, i % 2 ? '#3f7a35' : '#4f8f42', 0, 1, .3, 1, 1)]), [...ring(7, a => ball(Math.cos(a) * 4.2, 7.5, Math.sin(a) * 4.2, 5.4, '#e8811c', 0, 1, 1.15, 1, 1)), stick([0, 12, 0], [1.5, 17, 0], 1.1, '#5a3a1a')]],
+  Lettuce: () => [[...ring(9, a => petal(a, 6, 5.5, 4, .55, 2, '#76b84a')), ...ring(7, a => petal(a + .3, 4, 4.5, 3.4, .95, 3, '#8ccc5a')), ball(0, 6, 0, 4, '#c0e48c', 0, 1, .9, 1, 1)], []],
+  Carrot: () => [ring(9, (a, i) => { const x = Math.cos(a) * (4 + i % 3 * 2), z = Math.sin(a) * (4 + i % 3 * 2); return [stick([0, 2, 0], [x, 13, z], .35, '#4f9a3a'), ball(x, 13, z, 2.6, '#5aa843', 0, 1, .7, 1)]; }), [ball(0, 2.4, 0, 3.2, '#ef7d1a', 0, 1, .8, 1, 1)]],
+  Strawberry: () => [ring(8, (a, i) => ball(Math.cos(a) * 6, 5 + i % 2 * 2, Math.sin(a) * 6, 4, i % 2 ? '#3f8a3a' : '#4b9a44', 0, 1, .35, 1, 1)), fruit(6, 9, 2.5, 4.5, 2, ['#e0233a'], 1, 1.25)],
+  Sunflower: () => [[stick([0, 0, 0], [0, 60, 0], 1.2, '#5c8a3c'), ...[12, 24, 36, 46].map((y, i) => petal(i * 1.9, 9, 9, 5, .3, y, '#3e6b2a')), ball(0, 60, 2, 4.5, '#6a9a4a', 0, 1, 1, .5, 1)], [...ring(16, a => ({ geo: new THREE.OctahedronGeometry(1, 0).scale(5, 1.9, .6).translate(9, 0, 0).rotateZ(a).rotateX(-.5).translate(0, 61, 3), color: '#ffc928' })), { geo: new THREE.CylinderGeometry(6.5, 6.5, 2.5, 14).rotateX(Math.PI / 2 - .5).translate(0, 61, 3.4), color: '#5b3a14' }]],
+  'Blueberry bush': () => [bush(16, 10, 30, 7.5, ['#24502c', '#2f6a36', '#3a7a40'], 6), fruit(22, 15.5, 8, 30, 1.7, ['#3f5fbf', '#5a72cf'])],
+  'Apple tree': () => [[stick([0, 0, 0], [0, 44, 0], 3.6, '#6b4a33'), ...bush(14, 17, 40, 12, ['#2f6a2a', '#3a7d32', '#46893a'], 8).map(p => ({ ...p, geo: p.geo.translate(0, 32, 0) }))], fruit(14, 25, 46, 72, 2.8, ['#d7263d'])],
+};
+const garden = new THREE.Group(), gardenGeo = new Map(); scene.add(garden);
+function makePlant(name) {
+  if (!gardenGeo.has(name)) { const [a, b] = GARDEN[name](); gardenGeo.set(name, [mergeParts(a), b.length ? mergeParts(b) : null]); }
+  const q = new THREE.Group(), [a, b] = gardenGeo.get(name); q.userData.grow = new THREE.Group(); q.add(q.userData.grow); mesh(a, solid, 0, 0, 0, q.userData.grow); if (b) q.userData.ripe = mesh(b, solid, 0, 0, 0, q.userData.grow);
+  mesh(new THREE.SphereGeometry(1, 10, 6), '#2f2112', 0, 0, 0, q).scale.set(9, 3.5, 9); return q;
+}
+function updateGarden() {
+  for (const p of plants) {
+    if (!p.obj) { p.obj = makePlant(p.p.name); p.obj.position.set(p.x, 0, p.y); p.obj.rotation.y = p.seed % 6; garden.add(p.obj); }
+    p.obj.visible = p.alive; const grow = Math.min(1, p.t / GROW_SECS); p.obj.userData.grow.scale.setScalar(.22 + .78 * grow); if (p.obj.userData.ripe) p.obj.userData.ripe.visible = grow >= .75;
+  }
+}
+
+// ---------- building a yard ----------
+let builtFor = -1;
+function showYard() {
+  for (let k = 0; k < N; k++) writeCell(k);
+  shownLost = -1; camReady = false; garden.clear();
+  if (builtFor === levelIdx) return; builtFor = levelIdx;
+  world.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+  for (const t of canopies) { t.leaves.dispose(); t.bark.dispose(); }
+  world.clear(); canopies.length = fences.length = 0; ticks = []; binHeap = binRing = null;
+  lawn.uDark.value = hslColor(G.dark); lawn.uLight.value = hslColor(G.light).multiplyScalar(1.5); lawn.uCut.value = hslColor(G.cut).multiplyScalar(1.15);
+  paintStatic(); groundTex.needsUpdate = true;
+  const place = PLACES[levelIdx];
+  plantGrass(); addWeeds(); addSurroundings(place, levelIdx); addFlowers(); if (compost) addBin();
+  trees.forEach(addTree);
+  Y.obs.forEach((o, i) => {
+    if (o.t === 'house') place.chapel ? addChapel(o, place.wall, place.roof) : addHouse(o, place.wall, place.roof, 1, place);
+    if (o.t === 'shed') addShed(o, place);
+    if (o.t === 'pool') addPool(o);
+    if (o.t === 'pond') place.fountain ? addFountain(o) : addPond(o, i);
+    if (o.t === 'bed' || o.t === 'bedc') addBedEdge(o);
+    if (o.t === 'rock') { const m = mesh(new THREE.IcosahedronGeometry(o.r, 1), '#93968f', o.x, o.r * .3, o.y); m.scale.set(1, .75, .92); m.rotation.y = i; }
+  });
+  bake(world);
+}
+
+// ---------- machines ----------
+// Each one is built the first time it is needed, at the 3-blade size, pointing along +x.
+const DARK = '#262a30', METAL = '#c9cdd2', SKIN = '#e3b088', JEANS = '#3b4a63';
+const machines = [];
+function addWheel(mc, parent, x, z, r, w, side, opt = {}) { // side: which lap bar drives it (-1 left, 1 right)
+  const q = live(parent, x, r, z), tire = opt.tire || mc.md.look.tire;
+  mesh(new THREE.CylinderGeometry(r, r, w, 18).rotateX(Math.PI / 2), tire, 0, 0, 0, q); mesh(new THREE.CylinderGeometry(r * .52, r * .52, w + .8, 12).rotateX(Math.PI / 2), opt.rim || mc.md.rims || '#e9ecef', 0, 0, 0, q);
+  for (let i = 0; i < (opt.lugs || 0); i++) { const a = i / opt.lugs * 6.283, m = mesh(new THREE.BoxGeometry(1.6, 2, w), tire, Math.cos(a) * r, Math.sin(a) * r, 0, q); m.rotation.z = a; }
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; mesh(new THREE.BoxGeometry(r * .15, r * .15, w + 1.6), DARK, Math.cos(a) * r * .32, Math.sin(a) * r * .32, 0, q); }
+  bake(q); mc.spin.push({ q, r, side, own: opt.own }); return q;
+}
+function addHead(parent, x, y, hat, brim) {
+  mesh(new THREE.SphereGeometry(6, 12, 9), SKIN, x, y, 0, parent); mesh(new THREE.SphereGeometry(6.5, 12, 7, 0, 6.3, 0, 1.6), hat, x - .4, y + 1, 0, parent);
+  brim ? drum(parent, hat, x, y + 1.5, 0, 11, 1.2, 16) : box(parent, hat, x + 7.5, y + 1, 0, 7, 1.4, 9);
+}
+function addRider(parent, x, shirt, hands) { // sitting; x moves the seat, hands is [x, y, z] of the right hand
+  mesh(new THREE.CapsuleGeometry(7.5, 13, 3, 9), shirt, x, 42, 0, parent).scale.z = 1.15; addHead(parent, x + 2, 60, '#f2c14e');
+  for (const s of [-1, 1]) {
+    limb(parent, JEANS, 3.6, [x + 5, 32, s * 5], [x + 22, 32, s * 7]); limb(parent, JEANS, 3.2, [x + 23, 31, s * 7], [x + 31, 18, s * 7]); box(parent, '#5a3a22', x + 34, 15.5, s * 7, 9, 4, 5);
+    const hand = [hands[0], hands[1], hands[2] * s], elbow = [(x + hands[0]) / 2 - 1, 40, s * 13]; limb(parent, shirt, 2.7, [x + 1, 49, s * 9], elbow); limb(parent, SKIN, 2.2, elbow, hand);
+  }
+}
+function addWalker(mc, parent, x, y, shirt, hat, brim, hands, walks = true) { // standing; hands: [left, right]
+  const q = live(parent, x, y, 0);
+  mesh(new THREE.CapsuleGeometry(7, 14, 3, 9), shirt, 0, 47, 0, q).scale.z = 1.2; addHead(q, 1, 67, hat, brim);
+  hands.forEach((h, i) => { const s = i ? 1 : -1, hand = [h[0] - x, h[1] - y, h[2]], elbow = [hand[0] * .45 - 1, (54 + hand[1]) / 2 - 3, s * 11 * .6 + hand[2] * .4]; limb(q, shirt, 2.7, [0, 54, s * 9], elbow); limb(q, SKIN, 2.1, elbow, hand); });
+  for (const s of [-1, 1]) { const leg = live(q, 0, 35, s * 4.2); limb(leg, JEANS, 3.6, [0, 0, 0], [0, -27, 0]); box(leg, '#5a3a22', 2.5, -35, 0, 10, 4.5, 5); bake(leg); if (walks) mc.legs.push({ leg, s }); }
+  bake(q); if (walks) mc.walker = q; return q;
+}
+const clippings = new THREE.MeshLambertMaterial({ color: '#6f9a3c', flatShading: true });
+function addBags(mc, parent, x, chute) {
+  const q = mc.bag = live(parent, x), b = mc.md.look.body;
+  for (const s of [-1, 1]) { mesh(new THREE.CylinderGeometry(10, 8.5, 26, 14), '#2d3035', 0, 25, s * 13, q); mesh(new THREE.TorusGeometry(10, 1.2, 5, 16).rotateX(Math.PI / 2), b, 0, 38, s * 13, q); mc.heaps.push(mesh(new THREE.SphereGeometry(9, 12, 6), clippings, 0, 30, s * 13, live(q))); }
+  box(q, DARK, 6, 11, 0, 16, 3, 40); for (const s of [-1, 1]) box(q, DARK, 14, 11, s * 8, 20, 3, 3);
+  if (chute) limb(q, DARK, 4, chute, [0, 38, 24]);
+  bake(q);
+}
+function addLights(parent, x, y, z) { for (const s of [-1, 1]) { box(parent, DARK, x - 1, y - .8, s * z, 3, 6.6, 8); box(parent, '#fff4b8', x + .8, y, s * z, 1.6, 5, 6.4); } }
+
+function buildZeroTurn(mc) {
+  const { md, body } = mc, L = md.look, big = md.bigTires, r = big ? 16 : 13, wz = big ? 27 : 25, ww = big ? 14 : 11;
+  for (const s of [-1, 1]) addWheel(mc, body, -24, s * wz, r, ww, s, { lugs: big ? 16 : 14 }), addWheel(mc, body, 33, s * 19, 5.5, 5, s);
+  for (const s of [-1, 1]) {
+    box(body, L.frame, 4, 12, s * 14, 66, 4, 4); box(body, L.frame, 33, 9, s * 19, 4, 9, 9); box(body, L.body, -10, 17, s * 16, 26, 11, 8); box(body, L.accent, -10, 21, s * 20.2, 22, 2.5, .6);
+    if (!md.stand) box(body, L.body, -24, r * 2, s * (wz - 1), md.fenders ? 38 : 30, md.fenders ? 4.5 : 3, ww + (md.fenders ? 5 : 2));
+    if (md.fenders) box(body, L.body, -4.5, r * 2 - 8, s * (wz - 1), 3, 10, ww + 5);
+    if (md.trim) box(body, L.accent, 2, 16.2, s * 14, 64, 1.6, 4.4);
+  }
+  box(body, L.body, -8, 14, 0, 40, 10, 26); box(body, DARK, 22, 13, 0, 26, 2.5, 26); box(body, L.body, 34, 13, 0, 3, 8, 26);
+  for (let x = 13; x < 34; x += 4) box(body, '#454b54', x, 15.4, 0, 1, .6, 22);
+  if (md.lights) addLights(body, 36, 15, 9);
+  const bars = md.stand ? [-20, 38, 11] : [4, 20, 14];
+  if (md.stand) { // engine in the middle, the operator stands on a platform behind it
+    box(body, L.hood, -8, 24, 0, 30, 14, 26); box(body, DARK, -8, 38, 0, 18, 4, 16); drum(body, '#8b9097', -8, 43, 0, 7, 3);
+    box(body, L.body, -25, 14, 0, 5, 32, 30); box(body, L.frame, -25, 46, 0, 9, 4, 32); box(body, L.accent, -22.2, 30, 0, .8, 6, 24);
+    box(body, DARK, -46, 6, 0, 24, 3, 30); box(body, L.frame, -34, 8, 0, 4, 10, 26);
+    addWalker(mc, body, -43, 9, '#e2512f', '#f2c14e', false, [[-21, 60, -11], [-21, 60, 11]], false);
+  } else {
+    box(body, L.hood, -34, 16, 0, 20, 17, 26); box(body, DARK, -44.5, 20, 0, 1.5, 9, 18);
+    if (md.stripes) for (const s of [-1, 1]) { box(body, L.accent, -34, 33, s * 6, 20.4, .6, 3); box(body, L.accent, 35.6, 14, s * 6, .6, 6, 3); }
+    if (md.bolt) { const b = mesh(new THREE.ExtrudeGeometry(boltShape, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2), L.accent, -34, 33, 0, body); b.rotation.y = Math.PI / 2; }
+    box(body, L.seat, -9, 25, 0, 18, 5, 20); const h = md.highSeat ? 30 : 20, back = box(body, L.seat, -19, 28, 0, 5, h, 20); back.rotation.z = .16;
+    if (md.highSeat) for (const s of [-1, 1]) { box(body, L.seat, -10, 37, s * 11.5, 15, 2.5, 3); box(body, L.accent, -21.8, 34, s * 6, .6, 18, 1.6); }
+    for (const s of [-1, 1]) box(body, DARK, -27, 30, s * 17, 3, 38, 3); box(body, DARK, -27, 66, 0, 3, 3, 37);
+    addRider(body, -11, '#e2512f', [7, 41, 13]);
+  }
+  for (const s of [-1, 1]) { const b = live(body, bars[0], bars[1], s * bars[2]); box(b, METAL, 0, 0, 0, 1.8, md.stand ? 20 : 24, 1.8); box(b, DARK, 0, md.stand ? 20 : 21, -s * 4, 2.6, 2.6, 9); bake(b); mc.bars.push({ b, s }); }
+  mc.deck = live(body); mc.deckAt = 7; addBags(mc, body, md.stand ? -74 : -58, [md.stand ? 80 : 64, 10, 35]);
+}
+function buildPush(mc) {
+  const { md, body } = mc, L = md.look;
+  for (const x of [-12, 20]) for (const s of [-1, 1]) addWheel(mc, body, x, s * 28, 6, 5, s);
+  box(body, L.frame, 6, 4, 0, 40, 3, 50); box(body, L.body, 6, 7, 0, 38, 6, 48); mesh(new THREE.CylinderGeometry(18, 21, 4, 20), L.deckIn, 6, 15, 0, body);
+  drum(body, L.hood, 6, 21, 0, 11, 9); drum(body, '#8b9097', 6, 27, 0, 8, 3); drum(body, DARK, 6, 29.5, 0, 3, 3); box(body, DARK, 18, 17, 0, 6, 7, 8);
+  for (const s of [-1, 1]) limb(body, L.accent, 1.3, [-12, 10, s * 15], [-42, 41, s * 13]); limb(body, L.accent, 1.5, [-42, 41, -13], [-42, 41, 13]);
+  box(body, '#58703a', -25, 11, 0, 24, 15, 20); mc.heaps.push(mesh(new THREE.SphereGeometry(10, 12, 6), clippings, -25, 22, 0, live(body)));
+  addWalker(mc, body, -56, 0, '#3a6fb0', '#e8e2d0', false, [[-42, 42, -11], [-42, 42, 11]]);
+  mc.deck = live(body);
+}
+function buildTractor(mc) { // garden tractor; also pulls the wide deck and the sweeper
+  const { md, body } = mc, L = md.look, tow = pulls(md);
+  for (const s of [-1, 1]) {
+    addWheel(mc, body, -28, s * 25, 17, 14, s, { lugs: 16, rim: L.accent });
+    const st = live(body, 32, 0, s * 21); addWheel(mc, st, 0, 0, 9, 7, s, { lugs: 10, rim: L.accent }); mc.steer.push(st);
+    box(body, L.body, -28, 34.5, s * 25, 34, 3, 17); box(body, L.body, -12, 24, s * 25, 3, 12, 17);
+    box(body, L.accent, 25, 26, s * 13.2, 40, 3, .8); box(body, L.frame, 32, 8, s * 10, 4, 4, 20);
+  }
+  box(body, L.frame, 5, 11, 0, 86, 7, 20); box(body, L.body, -26, 16, 0, 28, 14, 30); box(body, DARK, -4, 15, 0, 16, 3, 40);
+  box(body, L.hood, 25, 17, 0, 46, 19, 26); box(body, L.hood, 23, 36, 0, 40, 3, 20); box(body, DARK, 48.3, 18, 0, 1.4, 14, 18); addLights(body, 49, 31, 9);
+  drum(body, '#4a4d52', 34, 46, -8, 1.8, 20, 8);
+  box(body, L.seat, -23, 30, 0, 17, 5, 20); box(body, L.seat, -32, 33, 0, 5, 18, 20).rotation.z = .16;
+  limb(body, DARK, 1.6, [6, 34, 0], [-3, 44, 0]); const w = mc.wheel = live(body, -4, 45, 0); w.rotation.z = -.55; const turn = live(w); mesh(new THREE.TorusGeometry(7.5, 1.1, 6, 18).rotateX(Math.PI / 2), DARK, 0, 0, 0, turn); box(turn, DARK, 0, -.6, 0, 14, 1.2, 1.6); bake(turn); mc.turn = turn;
+  addRider(body, -25, tow ? '#4d7a9e' : '#e2512f', [-6, 46, 7]);
+  if (tow) { box(body, DARK, -43, 11, 0, 12, 3, 5); drum(body, '#9aa0a6', -TOW_HITCH, 14, 0, 2, 7, 8); mc.trailer = live(mc.root); mc.deckGroup = live(mc.trailer); }
+  else { mc.deck = live(body); mc.deckAt = 7; addBags(mc, body, -64, [70, 10, 35]); }
+}
+function buildFork(mc) {
+  const { body, md } = mc, L = md.look;
+  addWalker(mc, body, -2, 0, L.body, L.accent, true, [[12, 40, 2], [2, 36, 10]]);
+  const f = mc.fork = live(body, 7, 38, 6), tip = [38, -20, 0];
+  limb(f, '#a07a4a', 1.2, [-20, 9, 0], tip); limb(f, METAL, .8, [38, -20, -7], [38, -20, 7]);
+  for (const z of [-7, -2.4, 2.4, 7]) { limb(f, METAL, .6, [38, -20, z], [46, -26, z]); limb(f, METAL, .6, [46, -26, z], [55, -28, z]); } bake(f);
+}
+function buildBarrow(mc) {
+  const { body, md } = mc, L = md.look, tray = '#2f7d6a';
+  addWalker(mc, body, -8, 0, L.body, L.accent, true, [[5, 31, -9], [5, 31, 9]]);
+  addWheel(mc, body, 38, 0, 8, 4, 0, { rim: '#d9b45a' });
+  for (const s of [-1, 1]) { limb(body, '#8a6a3a', 1.4, [2, 32, s * 9], [38, 9, s * 4]); limb(body, DARK, 1.2, [16, 18, s * 9], [13, 1, s * 9]); const w = box(body, tray, 22, 18, s * 11, 26, 13, 1.6); w.rotation.x = s * .3; }
+  box(body, tray, 22, 17, 0, 24, 2, 20); box(body, tray, 34, 18, 0, 1.6, 13, 22).rotation.z = -.35; box(body, tray, 10, 18, 0, 1.6, 12, 22).rotation.z = .25;
+  mc.load = mesh(new THREE.SphereGeometry(1, 12, 6), '#2f2112', 22, 20, 0, live(body));
+}
+function getMachine(i) {
+  if (machines[i]) return machines[i];
+  const md = MODELS[i], mc = machines[i] = { md, root: new THREE.Group(), spin: [], bars: [], steer: [], legs: [], heaps: [], deckFor: 0 };
+  mc.body = live(mc.root); const kind = md.kind;
+  (kind === 'push' ? buildPush : kind === 'fork' ? buildFork : kind === 'barrow' ? buildBarrow : kind === 'tractor' || pulls(md) ? buildTractor : buildZeroTurn)(mc);
+  bake(mc.body); mc.root.visible = false; scene.add(mc.root); return mc;
+}
+function emptyOut(group) { group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); group.clear(); }
+function fitDeck(mc, n) { // one round housing per blade
+  if (mc.deckFor === n) return; mc.deckFor = n; const L = mc.md.look, ms = (12 + 6 * n) / 30;
+  if (mc.trailer) { fitTrailer(mc, n, ms); return; }
+  if (!mc.deck) return; const d = mc.deck; emptyOut(d); mc.chute = live(d);
+  if (mc.md.kind === 'push') { box(mc.chute, DARK, 0, 5, 28, 14, 4, 10).rotation.x = .25; bake(mc.chute); return; }
+  box(d, L.deck, 7, 4, 0, 30, 6, 60); box(d, L.body, 22, 4, 0, 1.5, 6, 60);
+  const step = 60 / n, r = Math.min(step * .42, 11);
+  for (let i = 0; i < n; i++) { const z = -30 + (i + .5) * step; drum(d, L.deckIn, 7, 11, z, r, 2.5, 18); drum(d, METAL, 7, 13, z, r * .3, 3, 8); }
+  box(mc.chute, DARK, 7, 4, 33, 14, 4, 9).rotation.x = .25; bake(mc.chute); bake(d);
+}
+function fitTrailer(mc, n, ms) { // its own frame: origin at the middle of the deck, x toward the hitch
+  const d = mc.deckGroup, L = mc.md.look, half = 12 + 6 * n, depth = 30 * ms, len = 30 + 15 * ms; emptyOut(d); mc.spin = mc.spin.filter(w => !w.towed); mc.heaps = []; mc.bag = null; mc.brush = null;
+  for (const s of [-1, 1]) limb(d, '#4a4d52', 1.6, [depth / 2 - 2, 11, s * 9], [len, 12, 0]);
+  const before = mc.spin.length;
+  if (mc.md.kind === 'sweep') {
+    const bx = -depth / 2 + depth * .62, hopD = depth * .62, x = -depth / 2 + hopD / 2, r = depth * .2, high = 24;
+    box(d, '#2f5d3a', x, 7, 0, hopD, 2, half * 2); box(d, '#2f5d3a', -depth / 2 + 1, 7, 0, 2, high, half * 2); box(d, '#2f5d3a', bx - 1, 7, 0, 2, high - 6, half * 2); for (const s of [-1, 1]) box(d, '#2f5d3a', x, 7, s * (half - 1), hopD, high - 2, 2);
+    for (let z = -half + 8; z < half; z += 12) box(d, '#264c30', -depth / 2 - .3, 9, z, 1, high - 4, 1.4);
+    const cover = mesh(new THREE.CylinderGeometry(r + 2, r + 2, half * 2, 14, 1, false, 0, Math.PI).rotateX(Math.PI / 2), L.body, bx + depth * .19, r + 3, 0, d); cover.rotation.z = Math.PI / 2; box(d, L.accent, bx + depth * .19, r * 2 + 4.6, 0, 3, .8, half * 2 - 4);
+    const b = mc.brush = live(d, bx + depth * .19, r + 2, 0); mesh(new THREE.CylinderGeometry(r * .5, r * .5, half * 2 - 4, 8).rotateX(Math.PI / 2), '#1b1b1b', 0, 0, 0, b);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, m = mesh(new THREE.BoxGeometry(r * 1.7, 1.2, half * 2 - 4), '#c9a14a', Math.cos(a) * 2, Math.sin(a) * 2, 0, b); m.rotation.z = a; } bake(b);
+    mc.fill = mesh(new THREE.BoxGeometry(hopD - 4, 1, half * 2 - 4), '#5a3b1c', x, 9, 0, live(d));
+    for (const s of [-1, 1]) addWheel(mc, d, 2, s * (half + 5), 9, 6, 2, { lugs: 10 });
+  } else {
+    box(d, L.deck, 0, 5, 0, depth, 7, half * 2); for (const s of [-1, 1]) box(d, L.body, 0, 5, s * (half - 2), depth + .6, 7.6, 5); box(d, L.body, depth / 2, 5, 0, 1.5, 7, half * 2);
+    const r = Math.min(half / n * .85, depth * .38);
+    for (let i = 0; i < n; i++) { const z = -half + (i + .5) * half * 2 / n; drum(d, L.deckIn, 0, 13, z, r, 2.5, 18); drum(d, METAL, 0, 15, z, r * .25, 3, 8); }
+    for (const x of [-1, 1]) for (const s of [-1, 1]) addWheel(mc, d, x * (depth / 2 - 4), s * (half + 4), 6, 6, 2);
+    mc.chute = live(d); box(mc.chute, DARK, 0, 5, half + 9, 14, 4, 12); bake(mc.chute); addBags(mc, d, -depth / 2 - 14, [depth / 2 + 14, 10, half]);
+  }
+  for (let i = before; i < mc.spin.length; i++) mc.spin[i].towed = true; bake(d);
+}
+function pose(mc, m, s) {
+  const { md } = mc, big = md.kind === 'push' || !md.kind || md.kind === 'tractor' ? s : 1, both = (m.dl + m.dr) / 2;
+  mc.root.position.set(0, 0, 0); mc.body.position.set(m.x, 0, m.y); mc.body.rotation.y = -m.a; mc.body.scale.setScalar(big);
+  for (const w of mc.spin) w.q.rotation.z = -(w.side === -1 ? m.dl : w.side === 1 ? m.dr : both) / (w.r * (w.towed ? 1 : big));
+  for (const { b, s } of mc.bars) b.rotation.z = -(s < 0 ? m.wl : m.wr) * (md.stand ? .2 : .35);
+  for (const q of mc.steer) q.rotation.y = -(m.steer || 0); if (mc.turn) mc.turn.rotation.y = -(m.steer || 0) * 2;
+  const step = both * .075 / big; for (const { leg, s } of mc.legs) leg.rotation.z = Math.sin(step) * s * .5 * Math.min(1, Math.abs(m.wl) + Math.abs(m.wr)); if (mc.walker) mc.walker.position.y = Math.abs(Math.cos(step)) * 1.2 * Math.min(1, Math.abs(m.wl) + Math.abs(m.wr));
+  if (mc.trailer) { mc.trailer.position.set(m.tx, 0, m.ty); mc.trailer.rotation.y = -m.ta; if (mc.brush) mc.brush.rotation.z = both / 7; }
+}
+function poseMower() {
+  const mc = getMachine(modelIdx); for (const o of machines) if (o) o.root.visible = o === mc;
+  fitDeck(mc, blades); pose(mc, mower, mscale);
+  if (state === 'play' && M.snd.vol) mc.body.position.y = Math.sin(pulse * 60) * .15;
+  const on = bagging(), fill = bag / BAG_CAP; if (mc.bag) mc.bag.visible = on; if (mc.chute) mc.chute.visible = attach === 'side';
+  for (const h of mc.heaps) { h.visible = on && fill > .01; h.position.y = (M.kind === 'push' ? 18 : 24) + 14 * fill * (M.kind === 'push' ? .6 : 1); } clippings.color.set(fill >= 1 ? '#f2c14e' : '#6f9a3c');
+  if (mc.fill) { const f = hopper / HOPPER_CAP; mc.fill.visible = f > 0; mc.fill.scale.y = Math.max(.1, 17 * f); mc.fill.position.y = 9 + 8.5 * f; }
+  if (mc.fork) { const lift = flipT > 0 ? Math.sin((.5 - flipT) / .5 * Math.PI) : 0; mc.fork.rotation.z = lift * 1.1; }
+  if (mc.load) { const f = barrow / BARROW_CAP; mc.load.visible = f > 0; mc.load.scale.set(10, 3 + 9 * f, 8); }
+}
+const police3d = [];
+function drawPolice() {
+  const blink = Math.sin(pulse * 14) > 0;
+  while (police3d.length < police.length) {
+    const q = new THREE.Group(), black = '#15171c', white = '#f2f3f0', mc = { md: { look: { tire: '#151515' } }, spin: [] }; scene.add(q); q.userData.mc = mc;
+    box(q, black, 0, 5, 0, 54, 10, 26); box(q, white, 0, 5.2, 0, 22, 10, 26.6); box(q, '#28374a', -2, 15, 0, 27, 9, 22); box(q, white, -2, 24, 0, 21, 1.6, 21); box(q, black, 27.5, 5, 0, 2, 6, 22);
+    for (const s of [-1, 1]) { box(q, '#ffe9a8', 27.4, 10.5, s * 9.5, 1, 3, 4.5); box(q, '#d8342b', -27.2, 10.5, s * 9.5, 1, 3, 4.5); for (const x of [-16, 16]) addWheel(mc, q, x, s * 12, 5.6, 5, 0); }
+    q.userData.lamps = [-1, 1].map(s => { const m = mesh(new THREE.BoxGeometry(5, 3.4, 9), new THREE.MeshBasicMaterial(), -1, 27.2, s * 4.8, q); m.castShadow = false; return m; });
+    const glow = q.userData.glow = mesh(new THREE.CircleGeometry(58, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .22, depthWrite: false }), 0, 11, 0, q); glow.castShadow = false; bake(q); police3d.push(q);
+  }
+  police3d.forEach((q, i) => {
+    const c = police[i]; q.visible = !!c; if (!c) return; q.position.set(c.x, 0, c.y); q.rotation.y = -c.a;
+    q.userData.dist = (q.userData.dist || 0) + c.v * .016; for (const w of q.userData.mc.spin) w.q.rotation.z = -q.userData.dist / w.r;
+    q.userData.lamps[0].material.color.set(blink ? '#ff3b30' : '#5a1512'); q.userData.lamps[1].material.color.set(blink ? '#14306b' : '#3f8bff'); q.userData.glow.material.color.set(blink ? '#ff3030' : '#2f70ff');
+  });
+}
+
+// ---------- garage and seed shelf pictures ----------
+const studio = new THREE.Scene(), studioCam = new THREE.PerspectiveCamera(24, 1.7, 1, 2000);
+studio.background = new THREE.Color('#4b6b39'); studio.add(new THREE.HemisphereLight('#eef6ff', '#7c8a5c', 2)); { const key = new THREE.DirectionalLight('#fff0d0', 2.4); key.position.set(-1, 2, 1.4); studio.add(key); }
+function takePicture(object, canvas) {
+  const w = canvas.width, h = canvas.height, bounds = new THREE.Box3(), mid = new THREE.Vector3(), size = new THREE.Vector3(), home = object.parent;
+  renderer.setPixelRatio(1); renderer.setSize(w, h, false); studio.add(object); object.visible = true; object.updateMatrixWorld(true);
+  object.traverseVisible(o => { if (o.isMesh) bounds.expandByObject(o); }); bounds.getCenter(mid); const far = bounds.getSize(size).length() / 2 / Math.tan(12 * Math.PI / 180) * (w > h ? .78 : .86);
+  studioCam.aspect = w / h; studioCam.position.set(mid.x + far * .42, mid.y + far * .4, mid.z + far * .8); studioCam.lookAt(mid); studioCam.updateProjectionMatrix();
+  renderer.render(studio, studioCam); canvas.getContext('2d').drawImage(cv, 0, 0, w, h); studio.remove(object); if (home) home.add(object); viewW = 0;
+}
+function buildGarage() {
+  const lo = { v: 55, turn: .42, acc: 3.5 }, hi = { v: 210, turn: .9, acc: 9.5 };
+  const pct = (k, val) => Math.round(12 + 88 * (val - lo[k]) / (hi[k] - lo[k])) + '%';
+  const wrap = document.getElementById('models');
+  wrap.innerHTML = MODELS.map((md, i) => `
+    <button class="model" data-model="${i}" aria-pressed="false">
+      <canvas width="360" height="210" aria-hidden="true"></canvas>
+      <b>${md.name}</b>
+      <small>${md.tag}</small>
+      <span class="bars">
+        <span>Speed</span><i style="--v:${pct('v', md.v)}"></i><em>${MPH(md.v)} mph</em>
+        <span>Turning</span><i style="--v:${pct('turn', md.turn)}"></i><em></em>
+        <span>Pickup</span><i style="--v:${pct('acc', md.acc)}"></i><em></em>
+      </span>
+    </button>`).join('');
+  wrap.querySelectorAll('.model').forEach(b => {
+    const i = +b.dataset.model, mc = getMachine(i); fitDeck(mc, 3);
+    pose(mc, { x: 0, y: 0, a: -.25, wl: 0, wr: 0, dl: 0, dr: 0, steer: 0, ta: -.25, tx: -91 * Math.cos(.25), ty: 91 * Math.sin(.25) }, 1);
+    if (mc.bag) mc.bag.visible = false; for (const h of mc.heaps) h.visible = false; if (mc.load) mc.load.scale.set(10, 9, 8); if (mc.fill) { mc.fill.scale.y = 8; mc.fill.position.y = 13; }
+    takePicture(mc.root, b.querySelector('canvas')); mc.root.visible = false;
+    b.addEventListener('click', () => setModel(i, true));
+  });
+}
+function buildShelf() {
+  const wrap = document.getElementById('shelf');
+  wrap.innerHTML = PLANTS.map((p, i) => `<button class="seed" data-plant="${i}" aria-pressed="${i === 0}"><canvas width="144" height="144" aria-hidden="true"></canvas><span>${p.name}</span></button>`).join('');
+  wrap.querySelectorAll('.seed').forEach(b => { const i = +b.dataset.plant; takePicture(makePlant(PLANTS[i].name), b.querySelector('canvas')); b.addEventListener('click', () => selectPlant(i, true)); });
+}
+// ---------- effects ----------
+const PART_MAX = 700, bits = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .5, 1), new THREE.MeshLambertMaterial(), PART_MAX);
+bits.frustumCulled = false; bits.setColorAt(0, new THREE.Color()); scene.add(bits);
+const SPLAT_MAX = 260, splats = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.1, 1, 10), mat('#4f3318'), SPLAT_MAX); splats.frustumCulled = false; splats.receiveShadow = true; scene.add(splats);
+const lumps = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat('#5f3f1f'), 40); lumps.frustumCulled = false; lumps.castShadow = true; scene.add(lumps);
+const flies = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), mat('#111111'), 30); flies.frustumCulled = false; scene.add(flies);
+const puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#f5f5f0', transparent: true, opacity: .11, depthWrite: false }), 220); puffs.frustumCulled = false; scene.add(puffs);
+const boltShape = new THREE.Shape([[2, 9], [-5, -1], [-1, -1], [-3, -9], [5, 2], [1, 2]].map(p => new THREE.Vector2(...p)));
+const bolt = mesh(new THREE.ExtrudeGeometry(boltShape, { depth: 2.5, bevelEnabled: false }).translate(0, 0, -1.25), mat('#ffd84a', { emissive: '#a06a00' }), 0, 0, 0, scene);
+const boltRing = mesh(new THREE.RingGeometry(13, 17, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true }), 0, 0, 0, scene); boltRing.castShadow = false;
+const aura = mesh(new THREE.TorusGeometry(44, 1.4, 6, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: .7 }), 0, 0, 0, scene); aura.castShadow = false;
+const blast = mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshBasicMaterial({ color: '#ffe6a0', transparent: true, depthWrite: false }), 0, 0, 0, scene); blast.castShadow = blast.receiveShadow = false;
+const fx = new THREE.Object3D(), fxColor = new THREE.Color();
+function drawEffects() {
+  // particles only have a ground position, so give each one a hop for height
+  const n = Math.min(PART_MAX, parts.length);
+  for (let i = 0; i < n; i++) {
+    const p = parts[i]; if (p.born === undefined) { p.born = p.life; p.hop = 60 + Math.random() * 90; }
+    const age = p.born - p.life, fade = Math.min(1, p.life / p.max * 2);
+    fx.position.set(p.x, Math.max(1.5, 6 + p.hop * age - 190 * age * age), p.y); fx.rotation.set(age * 9 + i, i, age * 7); fx.scale.setScalar(p.sz * 1.25 * fade); fx.updateMatrix();
+    bits.setMatrixAt(i, fx.matrix); bits.setColorAt(i, cssColor(fxColor, p.c));
+  }
+  bits.count = n; bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true;
+  let s = 0, l = 0, y = 0; fx.rotation.set(0, 0, 0);
+  for (const p of poops) {
+    if (p.state === 'splat') for (const b of p.splat) { if (s >= SPLAT_MAX) break; fx.position.set(b.x, 1.3, b.y); fx.scale.set(b.r, 2.2, b.r); fx.updateMatrix(); splats.setMatrixAt(s++, fx.matrix); }
+    if (p.state === 'pile') for (let i = 0; i < 2; i++) { const a = pulse * (3 + i) + i * 3; fx.position.set(p.x + Math.cos(a) * p.r * 1.6, p.r * 1.9 + Math.sin(a * 1.7) * 4, p.y + Math.sin(a * 1.3) * p.r * 1.2); fx.scale.setScalar(1); fx.updateMatrix(); flies.setMatrixAt(y++, fx.matrix); }
+    if (p.state === 'pile') for (const [dx, up, dz, k] of [[-.4, .35, .3, .75], [.45, .35, .2, .7], [0, .35, -.4, .7], [0, .95, 0, .6], [0, 1.4, 0, .32]]) {
+      fx.position.set(p.x + dx * p.r, up * p.r, p.y + dz * p.r); fx.scale.set(p.r * k, p.r * k * .7, p.r * k); fx.updateMatrix(); lumps.setMatrixAt(l++, fx.matrix);
+    }
+  }
+  splats.count = s; lumps.count = l; flies.count = y; splats.instanceMatrix.needsUpdate = flies.instanceMatrix.needsUpdate = lumps.instanceMatrix.needsUpdate = true;
+  bolt.visible = boltRing.visible = !!power && power.state === 'shown';
+  if (bolt.visible) { bolt.position.set(power.x, 20 + Math.sin(power.t * 4) * 3, power.y); bolt.rotation.y = power.t * 2.5; bolt.scale.setScalar(1.3); boltRing.position.set(power.x, 3, power.y); boltRing.material.opacity = .5 + .4 * Math.sin(power.t * 8); }
+  aura.visible = boostT > 0 && (boostT > 3 || Math.sin(boostT * 14) > 0);
+  if (aura.visible) { aura.position.set(mower.x, 7 + Math.sin(pulse * 9) * 3, mower.y); aura.scale.setScalar(M.kind && M.kind !== 'push' && M.kind !== 'tractor' ? 1 : mscale); }
+  // steam drifts "north" in the rules; here that drift is height
+  const w = Math.min(220, steam.length); for (let i = 0; i < w; i++) { const q = steam[i]; if (q.z0 === undefined) q.z0 = q.y; fx.position.set(q.x, 14 + (q.z0 - q.y) * 1.6, q.z0); fx.scale.setScalar(q.r * Math.min(1, q.life * 1.5)); fx.updateMatrix(); puffs.setMatrixAt(i, fx.matrix); } puffs.count = w; puffs.instanceMatrix.needsUpdate = true;
+  if (binHeap) {
+    const full = Math.min(1, (compostDone ? compostStock : composted) / 150); binHeap.visible = full > 0; binHeap.scale.set(14 + full * 12, 5 + full * 27, 11 + full * 10);
+    binHeap.material.color.set(compostDone ? '#2b1d0f' : greens && !browns ? '#5f7a34' : '#6b4a24'); binRing.visible = dumpFx > 0; binRing.material.opacity = Math.min(1, dumpFx); binRing.scale.setScalar(1.3 - dumpFx * .3);
+  }
+  const b = booms[0]; blast.visible = !!b;
+  if (b) { const k = b.t / .45; blast.position.set(b.x, 8, b.y); blast.scale.setScalar(10 + k * 55); blast.material.opacity = .75 * (1 - k); }
+}
+
+// ---------- cameras ----------
+const camera = new THREE.PerspectiveCamera(55, 1.5, 4, 9000), camAt = new THREE.Vector3(), camTo = new THREE.Vector3(), lookTo = new THREE.Vector3();
+let view = store.get('zt3d-view') === 'overhead' ? 'overhead' : 'chase', camA = 0, camReady = false;
+const viewBtn = $('viewBtn');
+function setView(v) {
+  view = v; camReady = false; viewBtn.textContent = v === 'chase' ? 'Overhead view' : 'Chase view'; store.set('zt3d-view', v);
+}
+setView(view);
+viewBtn.addEventListener('click', () => { setView(view === 'chase' ? 'overhead' : 'chase'); viewBtn.blur(); });
+function moveCamera(dt) {
+  if (view === 'overhead') {
+    camera.fov = 38; const half = Math.tan(camera.fov * Math.PI / 360);
+    const d = Math.max((H / 2 + 34) / half, (W / 2 + 30) / (half * camera.aspect));
+    camTo.set(W / 2, d, H / 2 + d * .05); lookTo.set(W / 2, 0, H / 2);
+    scene.fog.near = d + 900; scene.fog.far = d + 4200; // no haze from high up
+  } else {
+    camera.fov = camera.aspect < 1.1 ? 66 : 55; scene.fog.near = 1500; scene.fog.far = 4200;
+    if (!camReady) camA = mower.a;
+    camA += Math.atan2(Math.sin(mower.a - camA), Math.cos(mower.a - camA)) * (1 - Math.exp(-dt * 4));
+    const onFoot = M.kind === 'fork' || M.kind === 'barrow'; // pull back far enough to see a towed deck
+    const tall = camera.aspect < .8, z = (tall ? 1.35 : 1) * (pulls(M) ? (215 + towLen() + 25 * mscale) / 150 : onFoot ? 1 : Math.pow(mscale, .8)), c = Math.cos(camA), s = Math.sin(camA);
+    let back = 150 * z; // move in close rather than sit inside or behind a building
+    const inside = d => Y.obs.some(o => (o.t === 'house' || o.t === 'shed') && inRect({ x: o.x - 14, y: o.y - 14, w: o.w + 28, h: o.h + 28 }, mower.x - c * d, mower.y - s * d));
+    for (let d = 20; d < 150 * z; d += 6) if (inside(d)) { back = Math.max(20, d - 6); break; }
+    const aside = (onFoot || M.kind === 'push' ? 88 : M.stand ? 34 : 0) * (tall ? .6 : 1) * z * back / (150 * z); // look past someone who is standing
+    camTo.set(mower.x - c * back - s * aside, 105 * z + (150 * z - back) * .55, mower.y - s * back + c * aside);
+    const ahead = aside ? 25 : 60; lookTo.set(mower.x + c * ahead * z, 14, mower.y + s * ahead * z);
+  }
+  const k = camReady ? 1 - Math.exp(-dt * 9) : 1; camReady = true;
+  camera.position.lerp(camTo, k); camAt.lerp(lookTo, k);
+  camera.up.set(0, 1, 0); camera.lookAt(camAt); camera.updateProjectionMatrix();
+  if (shake > 0) { camera.position.x += (Math.random() - .5) * 5; camera.position.y += (Math.random() - .5) * 5; }
+}
+function clearView(dt, hint) { // trees fade and fences hide when they would block the camera
+  for (const f of fences) f.side.visible = view === 'overhead' || !f.out(camera.position.x, camera.position.z);
+  for (const t of canopies) {
+    const under = Math.hypot(mower.x - t.o.x, mower.y - t.o.y) < t.o.r + 24, near = view === 'chase' && Math.hypot(camera.position.x - t.o.x, camera.position.z - t.o.y) < t.o.r + 45;
+    const want = near ? .1 : under || (hint && view === 'overhead') ? .3 : 1;
+    t.op += (want - t.op) * Math.min(1, dt * 8);
+    // how close the trunk is to the line from the camera to the mower
+    const cx = camera.position.x, cz = camera.position.z, dx = mower.x - cx, dz = mower.y - cz, u = clamp(((t.o.x - cx) * dx + (t.o.y - cz) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const blocks = view === 'chase' && u < .95 && Math.hypot(cx + dx * u - t.o.x, cz + dz * u - t.o.y) < t.o.tr + 26 * mscale;
+    t.bark.opacity += ((blocks ? .22 : 1) - t.bark.opacity) * Math.min(1, dt * 8); t.bark.depthWrite = t.bark.opacity > .9;
+    t.leaves.opacity = t.op; t.leaves.depthWrite = t.op > .9;
+  }
+}
+
+// ---------- detail level ----------
+// Steps down when frames run slow, so phones trade detail for smoothness.
+const LEVELS = [{ sharp: 1, grass: 1, shadow: true }, { sharp: .75, grass: 1, shadow: true }, { sharp: .65, grass: .6, shadow: true }, { sharp: .5, grass: .5, shadow: false }];
+let level = 0, slowT = 0, fps = 60, viewW = 0, viewH = 0;
+function setLevel(n) {
+  level = n; const q = LEVELS[n]; const dpr = Math.min(2, window.devicePixelRatio || 1); renderer.setPixelRatio(Math.max(Math.min(1, dpr), dpr * q.sharp)); viewW = 0;
+  for (const t of tiles) t.count = Math.ceil(t.userData.full * q.grass);
+  sun.castShadow = q.shadow;
+}
+function watchSpeed(raw) {
+  if (raw > .4 || document.hidden) return; // tab was in the background
+  fps += (1 / Math.max(raw, .001) - fps) * .05;
+  slowT = fps < 48 ? slowT + raw : 0;
+  if (slowT > 2 && level < LEVELS.length - 1) { setLevel(level + 1); slowT = 0; }
+}
+function render(dt) {
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  if (w !== viewW || h !== viewH) { viewW = w; viewH = h; renderer.setSize(w, h, false); camera.aspect = w / h; }
+  const hint = cutCount / totalGrass >= .85 && (state === 'play' || state === 'done');
+  lawn.uTime.value = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : pulse; lawn.uHint.value = hint ? .6 + .4 * Math.sin(pulse * 5) : 0;
+  for (const f of ticks) f(lawn.uTime.value);
+  poseMower(); drawPolice(); updateFlowers(); updateGarden(); drawEffects(); moveCamera(dt); clearView(dt, hint);
+  renderer.render(scene, camera);
+}
+
+// ---------- on-screen controls in fullscreen ----------
+const padEl = document.querySelector('.pad'), padHome = padEl.parentNode, toolBtn = $('toolBtn');
+toolBtn.addEventListener('click', () => { if (state === 'play') useTool(); toolBtn.blur(); });
+function placePad() { const full = isFull() && phone; if (full && padEl.parentNode === padHome) stageEl.append(padEl); else if (!full && padEl.parentNode !== padHome) padHome.prepend(padEl); }
+
+// ---------- loop ----------
+let last = performance.now(), hudT = 0;
+function frame(now) {
+  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
+  watchSpeed(raw);
+  pollPad();
+  if (state !== 'paused') update(dt);
+  render(dt);
+  hudT -= dt; if (hudT <= 0) { updateHud(); hudT = .1; }
+  requestAnimationFrame(frame);
+}
+document.querySelectorAll('[data-blades]').forEach(b => b.addEventListener('click', () => setBlades(+b.dataset.blades, true)));
+let savedBlades = 3; try { savedBlades = +localStorage.getItem('zt3d-blades') || 3; } catch (e) {}
+setBlades(clamp(savedBlades, 1, 10), false);
+document.getElementById('policeBtn').addEventListener('click', () => { setPolice(!policeOn); flash(policeOn ? 'Police are on duty' : 'Police are off'); });
+let savedPolice = null; try { savedPolice = localStorage.getItem('zt3d-police'); } catch (e) {}
+setPolice(savedPolice === '1');
+buildGarage();
+buildShelf();
+const stageEl = document.querySelector('.stage'), fsBtn = document.getElementById('fsBtn');
+function isFull() { return document.fullscreenElement === stageEl || stageEl.classList.contains('full'); }
+function syncFull() { fsBtn.textContent = isFull() ? 'Exit fullscreen' : 'Fullscreen'; placePad(); }
+function toggleFull() {
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  if (stageEl.classList.contains('full')) { stageEl.classList.remove('full'); syncFull(); return; }
+  // real fullscreen where the browser allows it; otherwise fill the window with just the lawn
+  const fallback = () => { stageEl.classList.add('full'); syncFull(); };
+  try { const p = stageEl.requestFullscreen && stageEl.requestFullscreen(); if (p && p.catch) p.catch(fallback); else if (!p) fallback(); } catch (e) { fallback(); }
+}
+fsBtn.addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', syncFull);
+let savedModel = 0; try { savedModel = Math.max(0, MODELS.findIndex(md => md.name === localStorage.getItem('zt3d-model-name'))); } catch (e) {}
+setModel(clamp(savedModel, 0, MODELS.length - 1), false);
+document.querySelectorAll('[data-attach]').forEach(b => b.addEventListener('click', () => setAttach(b.dataset.attach, true)));
+let savedAttach = 'side'; try { savedAttach = localStorage.getItem('zt3d-attach') || 'side'; } catch (e) {}
+setAttach(ATTACH.some(a => a.id === savedAttach) ? savedAttach : 'side', false);
+loadYard(0); setLevel(0); showTitle(); requestAnimationFrame(frame);
+})(); } catch (e) {
+  console.error(e);
+  document.getElementById('overlay').hidden = false;
+  document.getElementById('card').innerHTML = '<h2>3D could not start</h2><p>This browser may have 3D graphics (WebGL) turned off.</p>';
+}
+</script>
+
+</body></html>
